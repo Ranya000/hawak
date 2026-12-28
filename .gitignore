@@ -14,3 +14,4 @@ docs/design-system/
 .venv/
 __pycache__/
 model/artifacts/
+data/
