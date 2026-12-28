@@ -7,7 +7,7 @@ import { currentLecture, lectureWithin } from './schedule.js';
 // 2) Only when includeIdle: empty rooms that stay free for a while, nearest first.
 export function suggestRooms(target, rooms, now, { includeIdle = false, rules = RULES } = {}) {
   const others = rooms.filter(
-    (r) => r.id !== target.id && r.building === target.building && !currentLecture(r, now),
+    (r) => r.id !== target.id && r.building === target.building && !r.noData && !currentLecture(r, now),
   );
   const byDistance = (list) =>
     list

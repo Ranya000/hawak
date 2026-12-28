@@ -8,3 +8,10 @@ export const RULES = {
   maxSuggestions: 3,
   minTimerMinutes: 10,
 };
+
+// Assumptions for the savings estimate shown to admins. Replace with metered data when available.
+export const ENERGY = {
+  kwPerCooledRoom: 3.0,     // average cooling load of one classroom
+  sarPerKwh: 0.35,          // tariff used for the estimate
+  baselineFrom: '07:00',    // without Hawak, rooms are cooled from opening time
+};

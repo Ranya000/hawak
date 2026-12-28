@@ -1,45 +1,19 @@
 // In-browser stand-in for the backend. It follows the same contract as the real API
 // (see docs/api.md) so the frontend does not change when the backend is ready.
 import { RULES } from './config.js';
-import { BUILDINGS, DEMO_NOW, seedRooms } from './building.js';
+import { BUILDINGS } from './building.js';
 import { parseRoomCode } from './rooms.js';
 import { currentLecture, nextLecture } from './schedule.js';
 import { suggestRooms } from './suggest.js';
 import { toMin, toHHMM } from './time.js';
+import {
+  NOW, FAIL_COMMANDS, CONFIRM_DELAY_MS, rooms, commands, timers, alerts,
+  ApiError, respond, findRoom, nextId, addLog,
+} from './state.js';
 
-const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
-const NOW = /^\d{2}:\d{2}$/.test(params.get('now') || '') ? params.get('now') : DEMO_NOW;
-const FAIL_COMMANDS = params.get('fail') === '1';
-const OFFLINE = params.get('offline') === '1';
-const CONFIRM_DELAY_MS = 1600;
+export { ApiError };
 
-const rooms = seedRooms();
-const commands = new Map();
-const timers = new Map();
-let nextCommandId = 1;
-
-export class ApiError extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function respond(fn) {
-  await wait(250);
-  if (OFFLINE) throw new ApiError(0, 'network');
-  return fn();
-}
-
-const findRoom = (id) => {
-  const room = rooms.find((r) => r.id === id);
-  if (!room) throw new ApiError(404, 'room_not_found');
-  return room;
-};
-
-const isOpen = (b) => toMin(b.open) <= toMin(NOW) && toMin(NOW) < toMin(b.close);
+export const isOpen = (b) => toMin(b.open) <= toMin(NOW) && toMin(NOW) < toMin(b.close);
 
 function roomView(room) {
   const building = BUILDINGS[room.building];
@@ -86,17 +60,21 @@ export const mockApi = {
       const view = roomView(room);
       if (!view.building.open) throw new ApiError(409, 'building_closed');
       if (view.lecture.current) throw new ApiError(409, 'lecture_in_progress');
-      const command = { id: String(nextCommandId++), roomId: id, action: 'on', status: 'pending' };
+      const command = { id: nextId('c'), roomId: id, action: 'on', status: 'pending' };
       commands.set(command.id, command);
       setTimeout(() => {
         if (FAIL_COMMANDS) {
           command.status = 'failed';
+          addLog(id, { at: NOW, action: 'on', reason: 'qr', status: 'failed' });
+          alerts.unshift({ id: nextId('a'), type: 'command_failed', roomId: id, at: NOW, resolved: false });
           return;
         }
         command.status = 'confirmed';
         room.ac = 'on';
         room.source = 'student';
+        room.onSince = NOW;
         room.estimated = Math.max(1, room.estimated);
+        addLog(id, { at: NOW, action: 'on', reason: 'qr', status: 'confirmed' });
       }, CONFIRM_DELAY_MS);
       return { command: { ...command } };
     }),
@@ -130,6 +108,12 @@ export const mockApi = {
 
   logRedirect: (fromId, toId) => respond(() => ({ ok: Boolean(findRoom(fromId) && findRoom(toId)) })),
 
-  report: (id, { type, note }) => respond(() => ({ ok: Boolean(findRoom(id) && type), note })),
+  report: (id, { type, note }) =>
+    respond(() => {
+      findRoom(id);
+      if (!type) throw new ApiError(422, 'invalid_report');
+      alerts.unshift({ id: nextId('a'), type: 'student_report', roomId: id, at: NOW, report: type, note, resolved: false });
+      return { ok: true };
+    }),
 
 };

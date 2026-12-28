@@ -1,4 +1,4 @@
-# Hawak API contract (student side)
+# Hawak API contract
 
 The frontend's in-browser mock (`frontend/src/api/mock/server.js`) follows this contract, so the real backend can replace it without changing the UI. Set `VITE_API_URL` to switch.
 
@@ -40,3 +40,16 @@ Errors: `{ "code": "room_not_found" | "building_closed" | "lecture_in_progress" 
 2. Cooled rooms first: AC on, no lecture within 30 min, under 80% full.
 3. Empty rooms free for at least 60 min are added only when the student cannot stay (lecture now or soon).
 4. Nearest first (6 m per door, +30 m to the other wing, +30 m per floor), top 3.
+
+## Admin
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin/buildings/:b` | KPIs, floors, wings and room tiles, open alerts |
+| GET | `/admin/rooms/:id` | Status, people/devices series, AC intervals today, command log |
+| PUT | `/admin/rooms/:id/override` | `{ action: "on"|"off", minutes|null, reason, by }`; returns a pending command |
+| DELETE | `/admin/rooms/:id/override` | Back to automatic control |
+
+Tile `status.kind`: `lecture`, `student`, `precool`, `manual`, `off`, `manualOff`, `emptyOn` (on in an empty room, `offIn` minutes), `noData` (no Wi-Fi data, fallback timer), `failed`.
+
+The savings figure is an estimate: cooled room-minutes compared with cooling every room from opening time, at an assumed load per room and tariff (`frontend/src/api/mock/config.js`). Replace with metered data when available.

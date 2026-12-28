@@ -1,0 +1,45 @@
+import { NavLink, useSearchParams } from 'react-router-dom';
+import { useLang } from '../i18n/index.jsx';
+import Icon from '../components/Icon.jsx';
+import './admin.css';
+
+const SECTIONS = ['monitor', 'alerts', 'reports', 'settings'];
+const BUILDINGS = [6, 7];
+
+export default function AdminShell({ children, alertCount }) {
+  const { t, toggle } = useLang();
+  const [params, setParams] = useSearchParams();
+  const building = params.get('b') || '6';
+  const qs = `?b=${building}`;
+
+  return (
+    <div className="admin">
+      <header className="admin-bar">
+        <span className="brand">{t('appName')}</span>
+        <nav className="admin-nav" aria-label={t('admin.title')}>
+          {SECTIONS.map((s) => (
+            <NavLink key={s} to={`/admin/${s === 'monitor' ? '' : s}${qs}`} end className={({ isActive }) => `admin-nav-item${isActive ? ' is-active' : ''}`}>
+              {t(`admin.nav.${s}`)}
+              {s === 'alerts' && alertCount > 0 && <span className="count-badge">{alertCount}</span>}
+            </NavLink>
+          ))}
+        </nav>
+        <span className="spacer" />
+        <label className="select-wrap">
+          <span className="visually-hidden">{t('admin.buildingSelect')}</span>
+          <select value={building} onChange={(e) => { params.set('b', e.target.value); params.delete('room'); setParams(params); }}>
+            {BUILDINGS.map((b) => <option key={b} value={b}>{t('loc.building', { n: b })}</option>)}
+          </select>
+        </label>
+        <button type="button" className="lang" onClick={toggle} aria-label={t('langSwitchLabel')}>
+          <Icon name="globe" size={16} /><span>{t('langSwitch')}</span>
+        </button>
+        <span className="admin-user" title={t('admin.demo')}>
+          <span className="avatar" aria-hidden="true">{t('admin.user').slice(0, 1)}</span>
+          <span><b>{t('admin.user')}</b><small>{t('admin.demo')}</small></span>
+        </span>
+      </header>
+      <main className="admin-main">{children}</main>
+    </div>
+  );
+}

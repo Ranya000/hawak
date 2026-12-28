@@ -18,7 +18,7 @@ const B6 = [
   ['2B03', 45, 'on', 'lecture', 38, 61, [L('09:00', '10:40')]],
   ['2B04', 30, 'on', 'precool', 3, 5, [L('09:40', '11:20')]],
   ['2B05', 30, 'on', 'lecture', 18, 27, [L('08:30', '10:10')]],
-  ['2B06', 25, 'off', null, 0, 0, [L('15:00', '16:40')]],
+  ['2B06', 25, 'on', 'student', 0, 0, [L('15:00', '16:40')]],
   ['2B07', 25, 'on', 'student', 22, 34, []],
   ['2B08', 40, 'off', null, 0, 1, [L('12:00', '13:40')]],
   ['1A01', 40, 'on', 'lecture', 27, 44, [L('09:00', '10:40')]],
@@ -66,5 +66,24 @@ export const BUILDINGS = {
 };
 
 export const DEMO_NOW = '09:35';
+
+// When rooms that are on outside lectures were turned on, and by what.
+export const ON_SINCE = {
+  '6-2A04': '08:20', '6-2A05': '08:45', '6-2B01': '09:12', '6-2B06': '09:05',
+  '6-2B07': '08:30', '6-1A03': '09:00', '6-1B04': '08:55',
+};
+
+// Rooms with something unusual going on at the demo moment.
+export const SPECIAL = {
+  '6-2A04': { emptyFor: 7 },                                // on, empty: turns off in 3 minutes
+  '6-2B06': { noData: true, fallbackUntil: '11:05' },        // Wi-Fi data missing: running on the fallback timer
+  '6-1B04': { override: { action: 'on', until: '12:00', reason: 'اختبار نهائي', by: 'م. الصيانة' } },
+};
+
+export const SEED_ALERTS = [
+  { id: 'seed-1', type: 'no_data', roomId: '6-2B06', at: '09:10' },
+  { id: 'seed-2', type: 'student_report', roomId: '6-1A04', at: '09:25', report: 'notCooling' },
+  { id: 'seed-3', type: 'manual_active', roomId: '6-1B04', at: '08:55' },
+];
 
 export const seedRooms = () => [...toRooms(6, B6), ...toRooms(7, B7)];
