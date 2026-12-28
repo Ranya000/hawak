@@ -11,3 +11,6 @@ data/real/
 # Design working files (kept locally, not published)
 docs/wireframes/
 docs/design-system/
+.venv/
+__pycache__/
+model/artifacts/
