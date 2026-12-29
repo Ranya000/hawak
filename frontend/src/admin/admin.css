@@ -245,3 +245,22 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .field-row { grid-template-columns: 1fr; }
 }
 .panel-link { display: inline-block; margin-top: var(--sp-3); font-size: var(--fs-small); font-weight: var(--fw-medium); color: var(--primary); }
+
+/* Sign-in */
+.login-page { min-height: 100vh; display: flex; flex-direction: column; }
+.login-top { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-4) var(--sp-6); }
+.login-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); padding: var(--sp-4); }
+.login-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: var(--sp-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg, 16px); padding: var(--sp-8) var(--sp-6); box-shadow: 0 8px 28px rgba(15, 40, 35, .07); }
+.login-card .admin-h1 { margin: 0; }
+.login-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.pass-wrap { position: relative; display: flex; }
+.pass-wrap .input { flex: 1; padding-right: 52px; }
+.pass-toggle { position: absolute; top: 0; bottom: 0; right: 0; width: 48px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-3); cursor: pointer; border-radius: var(--r-sm); }
+.pass-toggle:hover { color: var(--text); }
+.login-error { min-height: 1.4em; margin: calc(var(--sp-2) * -1) 0 0; }
+.login-note { text-align: center; border-top: 1px solid var(--border); padding-top: var(--sp-4); }
+.login-demo { text-align: center; max-width: 400px; }
+.readonly-note { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--st-lecture-bg); color: var(--st-lecture-fg); font-weight: var(--fw-medium); font-size: var(--fs-small); }
+.settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+.settings-fields:disabled .level { cursor: default; }
+.settings-fields:disabled input { background: var(--surface-muted); color: var(--text-2); }

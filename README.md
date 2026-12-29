@@ -11,6 +11,9 @@ A platform that turns classroom AC on only when it is needed: before lectures, o
 - `shared/demo-building.json`: the demo building, used by both the platform and the AI service
 - `docs/api.md`: API contract between the frontend and the backend
 
+## Maintenance sign-in
+The dashboard (`/admin`) asks for a username and password; students never sign in. Two demo accounts: `supervisor` (can change settings) and `tech` (AC technician, settings read-only). The demo password is not in this repository; ask the team for it.
+
 ## Run everything
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt

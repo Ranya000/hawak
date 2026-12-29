@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { adminApi } from '../api/client.js';
+import { guardedAdminApi as adminApi } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import DayChart from './DayChart.jsx';

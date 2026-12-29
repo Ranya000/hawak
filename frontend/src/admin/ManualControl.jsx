@@ -1,6 +1,7 @@
 import { useId, useRef, useState, useEffect } from 'react';
-import { adminApi } from '../api/client.js';
+import { guardedAdminApi as adminApi } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
+import { useSession } from './auth.jsx';
 
 const DURATIONS = [
   { v: '30', label: 'admin.room.d30' },
@@ -21,7 +22,8 @@ export default function ManualControl({ roomId, acState, override, onDone }) {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const by = t('admin.user');
+  const session = useSession();
+  const by = session ? `${t(`login.role.${session.user.role}`)} (${session.user.username})` : '';
 
   async function apply(e) {
     e.preventDefault();

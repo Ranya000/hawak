@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { adminApi } from '../api/client.js';
+import { guardedAdminApi as adminApi } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
 import AdminShell from './AdminShell.jsx';
+import Icon from '../components/Icon.jsx';
 import PageState from './PageState.jsx';
 import { useLoad } from './useAdmin.js';
+import { useSession } from './auth.jsx';
 
 const RULE_FIELDS = [
   ['precoolMinutes', 'min'], ['emptyOffMinutes', 'min'], ['lectureSoonMinutes', 'min'],
@@ -42,6 +44,8 @@ export default function SettingsPage() {
   const { data } = state;
   const [form, setForm] = useState(null);
   const [msg, setMsg] = useState(null); // saved | error | saving
+  const session = useSession();
+  const canEdit = session?.user.role === 'supervisor';
 
   useEffect(() => {
     if (!data) return;
@@ -72,8 +76,8 @@ export default function SettingsPage() {
         caution: form.caution,
       });
       setMsg('saved');
-    } catch {
-      setMsg('error');
+    } catch (err) {
+      setMsg(err.status === 403 ? 'forbidden' : 'error');
     }
   };
   const restore = async () => {
@@ -97,6 +101,8 @@ export default function SettingsPage() {
           </div>
           <form className="settings" onSubmit={submit} noValidate>
             <p className="muted">{t('admin.settings.intro')}</p>
+            {!canEdit && <p className="readonly-note" role="note"><Icon name="lock" size={18} />{t('admin.settings.readOnly')}</p>}
+            <fieldset className="settings-fields" disabled={!canEdit}>
 
             <section className="panel-box settings-box" aria-labelledby="caution-h">
               <h2 id="caution-h" className="settings-h">{t('admin.settings.cautionTitle')}</h2>
@@ -141,14 +147,16 @@ export default function SettingsPage() {
               </div>
             </section>
 
-            <div className="settings-foot">
+            </fieldset>
+            {canEdit && <div className="settings-foot">
               <button type="submit" className="btn btn-primary btn-sm" disabled={msg === 'saving' || anyInvalid}>{t(msg === 'saving' ? 'admin.settings.saving2' : 'admin.settings.save')}</button>
               <button type="button" className="btn btn-secondary btn-sm" disabled={msg === 'saving'} onClick={restore}>{t('admin.settings.reset')}</button>
-              <p role="status" className={msg === 'error' ? 'field-error' : 'saved-msg'}>
+              <p role="status" className={msg === 'error' || msg === 'forbidden' ? 'field-error' : 'saved-msg'}>
                 {msg === 'saved' && t('admin.settings.saved')}
                 {msg === 'error' && t('admin.settings.error')}
+                {msg === 'forbidden' && t('admin.settings.readOnly')}
               </p>
-            </div>
+            </div>}
           </form>
         </AdminShell>
       )}

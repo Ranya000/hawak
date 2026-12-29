@@ -1,5 +1,6 @@
-import { NavLink, useSearchParams } from 'react-router-dom';
-import { adminApi } from '../api/client.js';
+import { NavLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { authApi, guardedAdminApi as adminApi } from '../api/client.js';
+import { useSession } from './auth.jsx';
 import { useLoad } from './useAdmin.js';
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
@@ -10,6 +11,10 @@ const BUILDINGS = [6, 7];
 
 export default function AdminShell({ children, alertCount }) {
   const { t, toggle } = useLang();
+  const session = useSession();
+  const navigate = useNavigate();
+  const role = session?.user.role;
+  const logout = async () => { await authApi.logout(); navigate('/admin/login', { replace: true }); };
   const [params, setParams] = useSearchParams();
   const building = params.get('b') || '6';
   const qs = `?b=${building}`;
@@ -39,10 +44,13 @@ export default function AdminShell({ children, alertCount }) {
         <button type="button" className="lang" onClick={toggle} aria-label={t('langSwitchLabel')}>
           <Icon name="globe" size={16} /><span>{t('langSwitch')}</span>
         </button>
-        <span className="admin-user" title={t('admin.demo')}>
-          <span className="avatar" aria-hidden="true">{t('admin.user').slice(0, 1)}</span>
-          <span><b>{t('admin.user')}</b><small>{t('admin.demo')}</small></span>
+        <span className="admin-user">
+          <span className="avatar" aria-hidden="true">{t(`login.role.${role}`).slice(0, 1)}</span>
+          <span><b>{t(`login.role.${role}`)}</b><small>{session?.user.username} · {t('admin.demo')}</small></span>
         </span>
+        <button type="button" className="lang" onClick={logout}>
+          <Icon name="logout" size={16} /><span>{t('login.logout')}</span>
+        </button>
       </header>
       <main className="admin-main">{children}</main>
     </div>

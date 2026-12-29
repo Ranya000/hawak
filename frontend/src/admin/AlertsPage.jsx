@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { adminApi } from '../api/client.js';
+import { guardedAdminApi as adminApi } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
+import { useSession } from './auth.jsx';
 import Icon from '../components/Icon.jsx';
 import AdminShell from './AdminShell.jsx';
 import PageState from './PageState.jsx';
@@ -26,10 +27,11 @@ function AlertCard({ a, building, onResolved }) {
   const { t, fmt } = useLang();
   const [mode, setMode] = useState('view'); // view | note | sending | error
   const [note, setNote] = useState('');
+  const session = useSession();
   const send = async () => {
     setMode('sending');
     try {
-      await adminApi.resolveAlert(a.id, { by: t('admin.user'), note });
+      await adminApi.resolveAlert(a.id, { by: `${t(`login.role.${session.user.role}`)} (${session.user.username})`, note });
       onResolved();
     } catch {
       setMode('error');

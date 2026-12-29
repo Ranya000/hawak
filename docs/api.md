@@ -54,6 +54,14 @@ Tile `status.kind`: `lecture`, `student`, `precool`, `manual`, `off`, `manualOff
 
 The savings figure is an estimate: cooled room-minutes compared with cooling every room from opening time, at an assumed load per room and tariff (`frontend/src/api/mock/config.js`). Replace with metered data when available.
 
+## Sign-in (maintenance dashboard)
+Students never sign in. Every `/admin/*` call needs `Authorization: Bearer <token>`; without it → `401 signed_out`.
+- `POST /auth/login` `{ username, password }` → `{ token, user: { username, role }, expiresAt }`. Sessions last 8 hours.
+  Wrong username or password → `401 bad_credentials` with `triesLeft` (the answer never says which one was wrong). After 5 wrong tries → `429 locked` with `retryAfter` (seconds).
+- `POST /auth/logout` → `{ ok }`.
+- Roles: `supervisor` (everything) and `technician` (monitoring, manual control, alerts, reports; settings read-only). `PUT`/`DELETE /admin/settings` by a technician → `403 forbidden`.
+- In the prototype the check runs in the browser against demo accounts (only password hashes are in the code), so it shows the flow but is not real protection. At the university the server checks the credentials, ideally through the university's own staff sign-in, and the browser never sees a hash.
+
 ## Admin: alerts, reports, settings
 - `GET /admin/buildings/:b/alerts` → `{ counts: { open, resolved }, alerts: [{ id, type, roomId, roomCode, at, resolved, resolvedAt, resolvedBy, resolvedNote, detail }] }`. Open first, newest first. `detail` depends on `type`: `no_data` → `fallbackUntil`; `student_report` → `report`, `note`; `manual_active` → `action`, `until`, `reason`, `by`.
 - `POST /admin/alerts/:id/resolve` `{ by, note? }` → `{ ok }`. `409 already_resolved`.

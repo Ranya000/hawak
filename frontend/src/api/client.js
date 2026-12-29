@@ -1,5 +1,6 @@
 // The app talks to `api` only. Set VITE_API_URL to use the real backend; otherwise the mock runs in the browser.
 import { mockApi, ApiError } from './mock/server.js';
+import { authApi as mockAuthApi, currentSession } from './mock/auth.js';
 
 export { ApiError };
 
@@ -10,7 +11,10 @@ async function http(method, path, body) {
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(currentSession() ? { Authorization: `Bearer ${currentSession().token}` } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -53,3 +57,17 @@ const httpAdminApi = {
 };
 
 export const adminApi = BASE ? httpAdminApi : mockAdminApi;
+
+// Admin calls made without a valid session are refused (401) so the page can send the user to sign in.
+const guard = (api) => Object.fromEntries(Object.entries(api).map(([k, fn]) => [k, (...a) => {
+  if (!currentSession()) return Promise.reject(new ApiError(401, 'signed_out'));
+  return fn(...a);
+}]));
+export const guardedAdminApi = guard(adminApi);
+
+const httpAuthApi = {
+  login: (body) => http('POST', '/auth/login', body).then((s) => { sessionStorage.setItem('hawak.session', JSON.stringify(s)); return s; }),
+  logout: () => http('POST', '/auth/logout').finally(() => sessionStorage.removeItem('hawak.session')),
+};
+export const authApi = BASE ? httpAuthApi : mockAuthApi;
+export { currentSession };

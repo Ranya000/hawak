@@ -5,6 +5,7 @@ import { modelDay, modelLevels, source as occupancySource } from './occupancy.js
 import { toMin, toHHMM } from './time.js';
 import { acIntervals, occupancySeries, savings } from './admin.js';
 import { CAUTION_LEVELS, DEFAULTS, LEVELS_FALLBACK, LIMITS, current, reset, save, validate } from './settings.js';
+import { requireRole } from './auth.js';
 import { NOW, rooms, alerts, ApiError, respond, findRoom, refreshOccupancy } from './state.js';
 
 function buildingRooms(buildingId) {
@@ -110,6 +111,7 @@ export const pagesApi = {
 
   saveSettings: (next) =>
     respond(async () => {
+      requireRole('supervisor');
       const bad = validate(next);
       if (bad) throw new ApiError(422, `invalid_setting:${bad}`);
       const cautionChanged = next.caution && next.caution !== current.caution;
@@ -120,6 +122,7 @@ export const pagesApi = {
 
   resetSettings: () =>
     respond(async () => {
+      requireRole('supervisor');
       reset();
       await refreshOccupancy();
       return { ok: true };

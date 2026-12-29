@@ -1,10 +1,12 @@
+import '../../../test/storage.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pagesApi } from '../admin-pages.js';
 import { RULES } from '../config.js';
 import { reset } from '../settings.js';
+import { authApi } from '../auth.js';
 
 describe('admin pages', () => {
-  beforeEach(() => reset());
+  beforeEach(async () => { reset(); await authApi.login({ username: 'supervisor', password: 'Hawak@2026' }); });
 
   it('lists alerts and resolves one with a note', async () => {
     const before = await pagesApi.getAlerts(6);
@@ -34,6 +36,12 @@ describe('admin pages', () => {
     expect((await pagesApi.getSettings()).caution).toBe('cautious');
     await expect(pagesApi.saveSettings({ rules: { emptyOffMinutes: 2 } })).rejects.toMatchObject({ status: 422 });
     await pagesApi.resetSettings();
+    expect(RULES.emptyOffMinutes).toBe(10);
+  });
+
+  it('refuses settings changes from a technician', async () => {
+    await authApi.login({ username: 'tech', password: 'Hawak@2026' });
+    await expect(pagesApi.saveSettings({ rules: { emptyOffMinutes: 15 } })).rejects.toMatchObject({ status: 403 });
     expect(RULES.emptyOffMinutes).toBe(10);
   });
 });
