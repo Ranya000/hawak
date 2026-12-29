@@ -133,6 +133,8 @@ export default {
     user: 'Maintenance',
     demo: 'Demo account',
     updated: 'Updated {time}',
+    sourceModel: 'Counts from the AI model',
+    sourceFallback: 'Counts from fixed data: the AI service is not connected',
     kpi: {
       on: 'AC units on now',
       onEmpty: 'On in an empty room',

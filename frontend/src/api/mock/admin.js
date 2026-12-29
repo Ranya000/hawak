@@ -8,6 +8,7 @@ import {
   NOW, FAIL_COMMANDS, CONFIRM_DELAY_MS, rooms, commands, alerts, logs,
   ApiError, respond, findRoom, nextId, addLog,
 } from './state.js';
+import { source as occupancySource, modelSeries } from './occupancy.js';
 
 const STEP = 15;
 
@@ -80,7 +81,8 @@ export function tileState(room) {
   const failed = alerts.some((a) => !a.resolved && a.type === 'command_failed' && a.roomId === room.id);
   if (failed) return { tone: 'error', kind: 'failed' };
   if (room.noData) return { tone: 'warn', kind: 'noData', until: room.fallbackUntil };
-  if (room.ac === 'on' && room.estimated === 0 && !lec && room.source !== 'precool') {
+  const looksEmpty = room.modelEmpty ?? room.estimated === 0;
+  if (room.ac === 'on' && looksEmpty && !lec && room.source !== 'precool') {
     return { tone: 'warn', kind: 'emptyOn', offIn: Math.max(0, RULES.emptyOffMinutes - room.emptyFor) };
   }
   if (lec) return { tone: 'lecture', kind: 'lecture', until: lec.end };
@@ -121,6 +123,7 @@ export const adminApi = {
       return {
         building: { id: b.id, hours: { open: b.open, close: b.close } },
         now: NOW,
+        estimateSource: occupancySource.value,
         kpis: {
           on: briefs.filter((r) => r.ac === 'on').length,
           total: briefs.length,
@@ -134,7 +137,7 @@ export const adminApi = {
     }),
 
   getRoomDetail: (id) =>
-    respond(() => {
+    respond(async () => {
       const room = findRoom(id);
       const b = BUILDINGS[room.building];
       const next = nextLecture(room, NOW);
@@ -146,7 +149,8 @@ export const adminApi = {
         onSince: room.ac === 'on' ? room.onSince || (currentLecture(room, NOW) ? toHHMM(toMin(currentLecture(room, NOW).start) - RULES.precoolMinutes) : null) : null,
         nextLecture: next ? { start: next.start, end: next.end } : null,
         override: room.override,
-        series: occupancySeries(room),
+        series: (await modelSeries(room.id, NOW)) || occupancySeries(room),
+        estimateSource: occupancySource.value,
         intervals: acIntervals(room).map((i) => ({ from: toHHMM(i.from), to: toHHMM(i.to), source: i.source, open: i.open })),
         log: commandLog(room),
       };

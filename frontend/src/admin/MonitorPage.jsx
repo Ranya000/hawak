@@ -48,7 +48,11 @@ export default function MonitorPage() {
     <AdminShell alertCount={k.alerts}>
       <div className="monitor-head">
         <h1 className="admin-h1">{t('admin.nav.monitor')} · {t('loc.building', { n: data.building.id })}</h1>
-        <p className="muted small">{t('admin.updated', { time: fmt.time(data.now) })}</p>
+        <p className="muted small">
+          {t('admin.updated', { time: fmt.time(data.now) })}
+          {' · '}
+          {t(data.estimateSource === 'model' ? 'admin.sourceModel' : 'admin.sourceFallback')}
+        </p>
       </div>
 
       <section className="kpis" aria-label={t('admin.nav.monitor')}>

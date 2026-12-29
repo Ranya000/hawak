@@ -6,15 +6,23 @@ A platform that turns classroom AC on only when it is needed: before lectures, o
 
 ## Structure
 - `frontend/`: student pages and admin dashboard (React + Vite), Arabic and English
+- `backend/`: AI service: runs the occupancy model on Wi-Fi readings and tells the platform how many people are in each room
+- `simulator/`, `model/`: simulated Wi-Fi data and the occupancy model ([results](model/README.md))
+- `shared/demo-building.json`: the demo building, used by both the platform and the AI service
 - `docs/api.md`: API contract between the frontend and the backend
 
-## Run the frontend
+## Run everything
 ```bash
-cd frontend
-npm install
-npm run dev     # http://localhost:5173/r/6-2A03
-npm test
+python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
+.venv/bin/python simulator/simulate.py          # simulated Wi-Fi data (data/, not in git)
+.venv/bin/python model/train.py                 # trains the model (model/artifacts/, not in git)
+.venv/bin/uvicorn backend.hawak_ai.app:app --port 8000   # AI service
+
+cd frontend && npm install && npm run dev       # http://localhost:5173/r/6-2A03
 ```
+With the AI service running, room counts come from the model and the admin page says "العدد من نموذج الذكاء الاصطناعي". Without it, the platform still runs on built-in numbers.
+
+Tests: `cd frontend && npm test`, and `.venv/bin/python -m pytest backend/tests`.
 
 Demo rooms (simulated data, demo time 09:35):
 - `/r/6-2A03` empty room, cooled rooms nearby

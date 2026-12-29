@@ -53,3 +53,22 @@ Errors: `{ "code": "room_not_found" | "building_closed" | "lecture_in_progress" 
 Tile `status.kind`: `lecture`, `student`, `precool`, `manual`, `off`, `manualOff`, `emptyOn` (on in an empty room, `offIn` minutes), `noData` (no Wi-Fi data, fallback timer), `failed`.
 
 The savings figure is an estimate: cooled room-minutes compared with cooling every room from opening time, at an assumed load per room and tariff (`frontend/src/api/mock/config.js`). Replace with metered data when available.
+
+## AI service (occupancy)
+Separate service in `backend/`. The platform asks it for the estimate of every room; it never sees names or device identities, only counts.
+
+`GET /api/occupancy?at=09:35&building=6` (building optional, default all)
+```json
+{ "at": "09:35", "source": "model", "emptyThreshold": 0.04,
+  "rooms": { "6-2A04": { "estimated": 0, "devices": 2, "pOccupied": 0.033, "empty": true, "emptyFor": 0, "noData": false } } }
+```
+- `estimated`: people, from the count model. Shown to students and admins.
+- `empty`: the cautious "is anyone here?" decision. Only this drives the automatic turn-off.
+- `emptyFor`: minutes the room has been seen as empty. At 10 or more, the AC turns off.
+- `noData`: no Wi-Fi readings for the room; the fallback timer applies.
+- Outside opening hours: `{ "closed": true, "rooms": {} }`.
+
+`GET /api/occupancy/{roomId}/series?until=09:35&step=15`: estimate and devices since opening, for the admin chart.
+`GET /api/model`: model type, features and its test results. `GET /api/health`.
+
+In the prototype the Wi-Fi readings are simulated from `shared/demo-building.json` (`backend/hawak_ai/feed.py`). In the university, that module is replaced by a reader of the Wi-Fi controller; the model and the API stay the same.
