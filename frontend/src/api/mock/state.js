@@ -1,5 +1,5 @@
 // Shared in-memory state for the mock backend (student and admin sides).
-import { DEMO_NOW, ON_SINCE, SEED_ALERTS, SPECIAL, seedRooms } from './building.js';
+import { DEMO_NOW, ON_SINCE, QR_DECISIONS, SEED_ALERTS, SPECIAL, seedRooms } from './building.js';
 import { loadOccupancy } from './occupancy.js';
 import { loadSettings } from './settings.js';
 
@@ -15,6 +15,9 @@ export const rooms = seedRooms().map((r) => ({ ...r, onSince: ON_SINCE[r.id] || 
 export const commands = new Map();
 export const timers = new Map();
 export const alerts = SEED_ALERTS.map((a) => ({ ...a, resolved: false }));
+// Each time a student in an empty room was offered nearby cooled rooms: accepted, declined (turned on
+// their own room or wing anyway) or noOption (nothing to suggest, so their room was turned on).
+export const decisions = QR_DECISIONS.map((d) => ({ ...d }));
 export const logs = new Map(); // roomId -> extra command log entries added during the session
 
 let seq = 1;

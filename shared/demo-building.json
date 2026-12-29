@@ -1,7 +1,7 @@
 {
  "_note": "Simulated demo building. No real university data. estimated/devices are the fallback used when the AI service is not running.",
  "demoNow": "09:35",
- "buildings": {"6": {"id": 6, "open": "07:00", "close": "21:00"}, "7": {"id": 7, "open": "07:00", "close": "21:00"}},
+ "buildings": {"6": {"id": 6, "open": "07:00", "close": "21:00", "control": "room"}, "7": {"id": 7, "open": "07:00", "close": "21:00", "control": "wing"}},
  "rooms": {
   "6": [
    {"code": "2A01", "capacity": 40, "ac": "on", "source": "lecture", "estimated": 31, "devices": 52, "schedule": [{"start": "08:00", "end": "09:50"}, {"start": "11:00", "end": "12:40"}]},
@@ -38,16 +38,60 @@
    {"code": "1B08", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": [{"start": "12:00", "end": "13:40"}]}
   ],
   "7": [
-   {"code": "1A01", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": [{"start": "12:00", "end": "13:40"}]},
-   {"code": "1A02", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": [{"start": "13:00", "end": "14:40"}]},
-   {"code": "1A03", "capacity": 25, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": []},
-   {"code": "1A04", "capacity": 25, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": [{"start": "11:30", "end": "13:10"}]}
+   {"code": "2A01", "capacity": 40, "ac": "on", "source": "wing", "estimated": 0, "devices": 1, "schedule": [{"start": "13:00", "end": "14:40"}]},
+   {"code": "2A02", "capacity": 45, "ac": "on", "source": "lecture", "estimated": 36, "devices": 57, "schedule": [{"start": "09:00", "end": "10:40"}]},
+   {"code": "2A03", "capacity": 35, "ac": "on", "source": "wing", "estimated": 0, "devices": 1, "schedule": [{"start": "11:00", "end": "12:40"}]},
+   {"code": "2A04", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "2B01", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "2B02", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 2, "schedule": [{"start": "13:00", "end": "14:40"}]},
+   {"code": "2B03", "capacity": 35, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "2B04", "capacity": 25, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": [{"start": "15:00", "end": "16:40"}]},
+   {"code": "2C01", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "2C02", "capacity": 30, "ac": "on", "source": "student", "estimated": 6, "devices": 10, "schedule": []},
+   {"code": "2C03", "capacity": 40, "ac": "on", "source": "wing", "estimated": 0, "devices": 1, "schedule": [{"start": "12:00", "end": "13:40"}]},
+   {"code": "2C04", "capacity": 25, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "2D01", "capacity": 40, "ac": "on", "source": "precool", "estimated": 3, "devices": 5, "schedule": [{"start": "09:40", "end": "11:20"}]},
+   {"code": "2D02", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 2, "schedule": []},
+   {"code": "2D03", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 1, "schedule": [{"start": "14:00", "end": "15:40"}]},
+   {"code": "2D04", "capacity": 35, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "1A01", "capacity": 45, "ac": "on", "source": "lecture", "estimated": 34, "devices": 54, "schedule": [{"start": "08:00", "end": "09:50"}]},
+   {"code": "1A02", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 2, "schedule": []},
+   {"code": "1A03", "capacity": 40, "ac": "on", "source": "lecture", "estimated": 31, "devices": 49, "schedule": [{"start": "09:00", "end": "10:40"}]},
+   {"code": "1A04", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": [{"start": "13:00", "end": "14:40"}]},
+   {"code": "1B01", "capacity": 30, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": [{"start": "11:00", "end": "12:40"}]},
+   {"code": "1B02", "capacity": 25, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "1B03", "capacity": 30, "ac": "on", "source": "student", "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "1B04", "capacity": 35, "ac": "on", "source": "wing", "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "1C01", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "1C02", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 2, "schedule": []},
+   {"code": "1C03", "capacity": 25, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "1C04", "capacity": 35, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": []},
+   {"code": "1D01", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "1D02", "capacity": 40, "ac": "off", "source": null, "estimated": 0, "devices": 2, "schedule": [{"start": "12:00", "end": "13:40"}]},
+   {"code": "1D03", "capacity": 30, "ac": "off", "source": null, "estimated": 0, "devices": 1, "schedule": []},
+   {"code": "1D04", "capacity": 25, "ac": "off", "source": null, "estimated": 0, "devices": 0, "schedule": []}
   ]
  },
- "onSince": {"6-2A04": "08:20", "6-2A05": "08:45", "6-2B01": "09:12", "6-2B06": "09:05", "6-2B07": "08:30", "6-1A03": "09:00", "6-1B04": "08:55"},
- "special": {
-  "6-2A04": {"emptyFor": 7},
-  "6-2B06": {"noData": true, "fallbackUntil": "11:05"},
-  "6-1B04": {"override": {"action": "on", "until": "12:00", "reason": "اختبار نهائي", "by": "م. الصيانة"}}
- }
+ "onSince": {"6-2A04": "08:20", "6-2A05": "08:45", "6-2B01": "09:12", "6-2B06": "09:05", "6-2B07": "08:30", "6-1A03": "09:00", "6-1B04": "08:55", "7-2C02": "08:40", "7-1B03": "08:10"},
+ "special": {"6-2A04": {"emptyFor": 7}, "6-2B06": {"noData": true, "fallbackUntil": "11:05"}, "6-1B04": {"override": {"action": "on", "until": "12:00", "reason": "اختبار نهائي", "by": "م. الصيانة"}}, "7-1B03": {"emptyFor": 20}},
+ "qrDecisions": [
+  {"at": "08:05", "room": "6-1A05", "choice": "accepted", "to": "6-1A04"},
+  {"at": "08:20", "room": "6-2A04", "choice": "noOption"},
+  {"at": "08:30", "room": "6-2B07", "choice": "declined"},
+  {"at": "08:38", "room": "6-2A06", "choice": "accepted", "to": "6-2A05"},
+  {"at": "08:45", "room": "6-2A05", "choice": "declined"},
+  {"at": "08:52", "room": "6-1A02", "choice": "accepted", "to": "6-1A03"},
+  {"at": "09:00", "room": "6-1A03", "choice": "noOption"},
+  {"at": "09:05", "room": "6-2B06", "choice": "declined"},
+  {"at": "09:12", "room": "6-2B01", "choice": "declined"},
+  {"at": "09:20", "room": "6-2B02", "choice": "accepted", "to": "6-2B01"},
+  {"at": "09:28", "room": "6-1B07", "choice": "accepted", "to": "6-1A03"},
+  {"at": "08:10", "room": "7-1B03", "choice": "declined"},
+  {"at": "08:25", "room": "7-1C02", "choice": "accepted", "to": "7-1A02"},
+  {"at": "08:40", "room": "7-2C02", "choice": "declined"},
+  {"at": "09:02", "room": "7-2B03", "choice": "accepted", "to": "7-2A04"},
+  {"at": "09:10", "room": "7-2B01", "choice": "accepted", "to": "7-2A01"},
+  {"at": "09:18", "room": "7-1D03", "choice": "accepted", "to": "7-1A04"},
+  {"at": "09:24", "room": "7-2D02", "choice": "accepted", "to": "7-2C01"}
+ ]
 }

@@ -6,8 +6,9 @@ import { parseRoomCode } from './rooms.js';
 import { currentLecture, nextLecture } from './schedule.js';
 import { suggestRooms } from './suggest.js';
 import { toMin, toHHMM } from './time.js';
+import { controlOf, unitReason, unitRooms } from './units.js';
 import {
-  NOW, FAIL_COMMANDS, CONFIRM_DELAY_MS, rooms, commands, timers, alerts,
+  NOW, FAIL_COMMANDS, CONFIRM_DELAY_MS, rooms, commands, timers, alerts, decisions,
   ApiError, respond, findRoom, nextId, addLog,
 } from './state.js';
 
@@ -32,8 +33,16 @@ function roomView(room) {
       })
     : [];
 
+  const members = unitRooms(room, rooms);
+  const control = controlOf(room.building);
   return {
     room: { id: room.id, code: room.code, building: room.building, floor, wing, capacity: room.capacity },
+    // In a wing building the AC is one unit for the whole wing.
+    control,
+    unit: control === 'wing'
+      ? { rooms: members.length, codes: members.map((m) => m.code), people: members.reduce((n, m) => n + (m.noData ? 0 : m.estimated), 0),
+          reason: room.ac === 'on' ? unitReason(members, currentLecture, NOW) : null }
+      : null,
     now: NOW,
     building: { open, hours: { open: building.open, close: building.close } },
     ac: { state: room.ac, source: room.source },
@@ -62,6 +71,7 @@ export const mockApi = {
       if (view.lecture.current) throw new ApiError(409, 'lecture_in_progress');
       const command = { id: nextId('c'), roomId: id, action: 'on', status: 'pending' };
       commands.set(command.id, command);
+      if (room.ac === 'off') decisions.push({ at: NOW, room: id, choice: view.suggestions.some((x) => x.kind === 'cooled') ? 'declined' : 'noOption' });
       setTimeout(() => {
         if (FAIL_COMMANDS) {
           command.status = 'failed';
@@ -70,11 +80,14 @@ export const mockApi = {
           return;
         }
         command.status = 'confirmed';
+        for (const m of unitRooms(room, rooms)) {
+          if (m === room || m.ac === 'off') addLog(m.id, { at: NOW, action: 'on', reason: m === room ? 'qr' : 'wing', status: 'confirmed', ...(m === room ? {} : { note: room.code }) });
+          if (m !== room && m.ac === 'off') Object.assign(m, { ac: 'on', source: 'wing' });
+        }
         room.ac = 'on';
         room.source = 'student';
         room.onSince = NOW;
         room.estimated = Math.max(1, room.estimated);
-        addLog(id, { at: NOW, action: 'on', reason: 'qr', status: 'confirmed' });
       }, CONFIRM_DELAY_MS);
       return { command: { ...command } };
     }),
@@ -94,7 +107,8 @@ export const mockApi = {
       if (!Number.isInteger(minutes) || minutes < RULES.minTimerMinutes || minutes > max) {
         throw new ApiError(422, 'invalid_minutes');
       }
-      if (room.estimated > 1) throw new ApiError(409, 'not_alone');
+      const people = unitRooms(room, rooms).reduce((n, m) => n + (m.noData ? 0 : m.estimated), 0);
+      if (people > 1) throw new ApiError(409, 'not_alone');
       const timer = { minutes, endsAt: toHHMM(toMin(NOW) + minutes) };
       timers.set(id, timer);
       return { timer };
@@ -106,7 +120,13 @@ export const mockApi = {
       return { timer: null };
     }),
 
-  logRedirect: (fromId, toId) => respond(() => ({ ok: Boolean(findRoom(fromId) && findRoom(toId)) })),
+  logRedirect: (fromId, toId) =>
+    respond(() => {
+      findRoom(fromId);
+      findRoom(toId);
+      decisions.push({ at: NOW, room: fromId, choice: 'accepted', to: toId });
+      return { ok: true };
+    }),
 
   report: (id, { type, note }) =>
     respond(() => {

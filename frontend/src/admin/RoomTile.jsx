@@ -1,7 +1,7 @@
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 
-const ICON = { lecture: 'clock', student: 'snow', precool: 'snow', manual: 'hand', off: 'power', manualOff: 'hand', emptyOn: 'alert', noData: 'alert', failed: 'error' };
+const ICON = { wing: 'snow', lecture: 'clock', student: 'snow', precool: 'snow', manual: 'hand', off: 'power', manualOff: 'hand', emptyOn: 'alert', noData: 'alert', failed: 'error' };
 
 export function tileLine(t, fmt, s) {
   switch (s.kind) {

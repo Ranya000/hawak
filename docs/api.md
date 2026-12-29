@@ -69,6 +69,14 @@ Students never sign in. Every `/admin/*` call needs `Authorization: Bearer <toke
 - `GET /admin/settings` → `rules`, `energy`, `caution` (`cautious` | `balanced` | `saving`), `limits`, `levels` (saving and wrong turn-offs per caution level, from `GET /api/model`).
 - `PUT /admin/settings` `{ rules?, energy?, caution? }` → `{ ok }`; a value outside `limits` → `422 invalid_setting:<field>`. `DELETE /admin/settings` restores the defaults.
 
+## Buildings controlled by wing
+`buildings[id].control` is `room` (one AC unit per classroom, building 6) or `wing` (one central unit per wing, building 7: 2 floors × 4 wings × 4 rooms).
+In a `wing` building the unit turns on when any of its rooms needs it (a lecture, pre-cooling, a student, manual control) and turns off only when every room has been empty for `emptyOffMinutes`. Rooms cooled only because their wing is on have `ac.source = "wing"`.
+- `GET /rooms/:id` adds `control` and, for a wing building, `unit: { rooms, codes, people, reason: { kind, code } }`. Turning on a room turns on its whole wing.
+- Suggestions rank cooled rooms whose AC stays on anyway (lecture, pre-cooling, manual, people in the room or wing) before cooled rooms that are on for nobody, then by walking distance.
+- `GET /admin/buildings/:b` adds `control`; each wing has `unit: { ac, reason, rooms, occupied, people, offIn }`. Manual control and back-to-automatic apply to the whole wing.
+- `GET /admin/buildings/:b/report` adds `choices`: what students chose when an empty room had nearby cooled rooms: `accepted`, `declined` (turned on their room, or their whole wing), `noOption`, the extra room-minutes and kWh caused by declines, and `declinedList`.
+
 ## AI service (occupancy)
 Separate service in `backend/`. The platform asks it for the estimate of every room; it never sees names or device identities, only counts.
 

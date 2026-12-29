@@ -24,7 +24,7 @@ export default function StartedView({ view }) {
   const roomId = view.room.id;
   const min = view.rules.minTimerMinutes;
   const max = toMin(view.building.hours.close) - toMin(view.now);
-  const alone = view.occupancy.estimated <= 1;
+  const alone = (view.unit ? view.unit.people : view.occupancy.estimated) <= 1;
 
   const [choice, setChoice] = useState(view.timer ? 'set' : 'none');
   const [custom, setCustom] = useState('');
@@ -68,9 +68,10 @@ export default function StartedView({ view }) {
   return (
     <div className="center" role="status" aria-live="polite">
       <span className="center-badge tone-on"><Icon name="check" size={32} /></span>
-      <h1 className="center-title">{t('started.title')}</h1>
+      <h1 className="center-title">{t(view.control === 'wing' ? 'started.titleWing' : 'started.title')}</h1>
       <p className="muted">{t('loc.room', { code: view.room.code })}</p>
-      <p className="pill-note">{t('started.autoOff', { mins: t('minutes', { n: view.rules.emptyOffMinutes }) })}</p>
+      <p className="pill-note">{t(view.control === 'wing' ? 'started.autoOffWing' : 'started.autoOff', { mins: t('minutes', { n: view.rules.emptyOffMinutes }) })}</p>
+      {view.control === 'wing' && <p className="muted small">{t('wing.startedRooms', { codes: view.unit.codes.join('، ') })}</p>}
 
       {alone ? (
         <section className="timer" aria-labelledby={`${inputId}-t`}>
@@ -121,7 +122,7 @@ export default function StartedView({ view }) {
           <p className="muted small">{t('timer.cancelledNote')}</p>
         </section>
       ) : (
-        <p className="muted small">{t('timer.notAlone')}</p>
+        <p className="muted small">{t(view.control === 'wing' ? 'timer.notAloneWing' : 'timer.notAlone')}</p>
       )}
     </div>
   );

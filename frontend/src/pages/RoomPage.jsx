@@ -11,6 +11,7 @@ import ErrorView from './ErrorView.jsx';
 import StartedView from './StartedView.jsx';
 import GoToView from './GoToView.jsx';
 import { useRoom } from './useRoom.js';
+import Icon from '../components/Icon.jsx';
 
 const POLL_MS = 800;
 
@@ -111,6 +112,11 @@ export default function RoomPage() {
   const screen = screenFor(v);
   const next = v.lecture.next;
   const cooledOnly = v.suggestions.every((s) => s.kind === 'cooled');
+  const wing = v.control === 'wing';
+  // In a wing building one unit cools the whole wing, so turning on a room turns on all of it.
+  const wingNote = wing && v.ac.state === 'off'
+    ? <p className="note-under wing-note"><Icon name="info" size={16} />{t('wing.turnOnNote', { n: v.unit.rooms, w: v.room.wing })}</p>
+    : null;
 
   const banner = {
     closed: <Status tone="closed" title={t('status.closed')} detail={t('status.closedHours', { open: fmt.time(v.building.hours.open), close: fmt.time(v.building.hours.close) })} />,
@@ -122,7 +128,7 @@ export default function RoomPage() {
         detail={v.ac.state === 'on' ? t('status.precoolOn', { mins: next.minutesUntil }) : t('status.precool', { mins: next.minutesUntil, time: fmt.time(v.lecture.precoolAt) })}
       />
     ),
-    acOn: <Status tone="on" title={t('status.on')} detail={t('status.onCount', { n: v.occupancy.estimated, cap: v.room.capacity })} />,
+    acOn: <Status tone="on" title={t('status.on')} detail={[t('status.onCount', { n: v.occupancy.estimated, cap: v.room.capacity }), wing && v.ac.source === 'wing' && v.unit.reason ? t(`wing.cooledBy.${v.unit.reason.kind}`, { code: v.unit.reason.code }) : null].filter(Boolean).join(' · ')} />,
     emptySuggest: <Status tone="off" title={t('status.off')} detail={t('status.offEmpty')} />,
     emptyAlone: <Status tone="off" title={t('status.off')} detail={t('status.offNoSuggestions')} />,
   }[screen];
@@ -143,7 +149,7 @@ export default function RoomPage() {
           value={selected}
           onChange={setSelected}
           title={cooledOnly ? t('suggest.titleCooled') : t('suggest.titleAny')}
-          hint={cooledOnly ? t('suggest.hintCooled') : null}
+          hint={cooledOnly ? t(wing ? 'suggest.hintWing' : 'suggest.hintCooled') : null}
         />
       )}
 
@@ -152,11 +158,12 @@ export default function RoomPage() {
           <Button iconEnd="forward" onClick={goTo}>{t('actions.goTo', { code: target.code })}</Button>
         )}
         {screen === 'emptySuggest' && v.canTurnOn && (
-          <Button variant="secondary" icon="power" onClick={turnOn}>{t('actions.turnOnMine')}</Button>
+          <Button variant="secondary" icon="power" onClick={turnOn}>{t(wing ? 'wing.turnOnMine' : 'actions.turnOnMine')}</Button>
         )}
         {screen === 'emptyAlone' && v.canTurnOn && (
-          <Button icon="power" onClick={turnOn}>{t('actions.turnOn')}</Button>
+          <Button icon="power" onClick={turnOn}>{t(wing ? 'wing.turnOn' : 'actions.turnOn')}</Button>
         )}
+        {['emptySuggest', 'emptyAlone'].includes(screen) && v.canTurnOn && wingNote}
         {screen === 'lectureSoon' && v.canTurnOn && (
           <>
             <Button variant={showList ? 'secondary' : 'primary'} icon="power" onClick={turnOn}>{t('actions.turnOnNow')}</Button>

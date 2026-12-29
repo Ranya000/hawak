@@ -1,5 +1,6 @@
 // Line icons drawn on a 24px grid. Decorative by default; pass `label` when an icon carries meaning alone.
 const PATHS = {
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
   snow: <path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9 4l3 2 3-2M9 20l3-2 3 2" />,
   power: <path d="M12 3v9M6.3 6.6a8 8 0 1 0 11.4 0" />,
   lock: <><rect x="4.5" y="10.5" width="15" height="10" rx="2" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /></>,

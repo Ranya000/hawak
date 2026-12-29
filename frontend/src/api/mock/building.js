@@ -13,6 +13,9 @@ export const ON_SINCE = demo.onSince;
 // Rooms with something unusual going on at the demo moment.
 export const SPECIAL = demo.special;
 
+// What students chose when they scanned a code in an empty room, earlier today.
+export const QR_DECISIONS = demo.qrDecisions || [];
+
 export const SEED_ALERTS = [
   { id: 'seed-1', type: 'no_data', roomId: '6-2B06', at: '09:10' },
   { id: 'seed-2', type: 'student_report', roomId: '6-1A04', at: '09:25', report: 'notCooling' },

@@ -1,9 +1,15 @@
 import { RULES } from './config.js';
 import { walkingDistance } from './rooms.js';
 import { currentLecture, lectureWithin } from './schedule.js';
+import { unitRooms } from './units.js';
+
+// A cooled room whose AC stays on anyway (a lecture, pre-cooling, manual control or people inside its
+// room or wing) costs nothing extra. A cooled room that is on for nobody would turn off soon, so it comes after.
+const staysOn = (r, rooms, now) => unitRooms(r, rooms).some((m) =>
+  currentLecture(m, now) || ['lecture', 'precool', 'manual'].includes(m.source) || (!m.noData && m.estimated > 0));
 
 // Suggest rooms a student can sit in instead of turning on a new one.
-// 1) Cooled rooms with space and no lecture soon, nearest first.
+// 1) Cooled rooms with space and no lecture soon: those that stay on anyway first, then nearest first.
 // 2) Only when includeIdle: empty rooms that stay free for a while, nearest first.
 export function suggestRooms(target, rooms, now, { includeIdle = false, rules = RULES } = {}) {
   const others = rooms.filter(
@@ -21,7 +27,10 @@ export function suggestRooms(target, rooms, now, { includeIdle = false, rules = 
         !lectureWithin(r, now, rules.lectureSoonMinutes) &&
         r.estimated / r.capacity < rules.maxFill,
     ),
-  ).map((s) => ({ ...s, kind: 'cooled' }));
+  )
+    .map((s) => ({ ...s, kind: 'cooled', busy: staysOn(s.room, rooms, now) }))
+    .sort((a, b) => Number(b.busy) - Number(a.busy) || a.distanceM - b.distanceM || a.room.code.localeCompare(b.room.code))
+    .map(({ busy, ...s }) => s);
 
   const idle = includeIdle
     ? byDistance(

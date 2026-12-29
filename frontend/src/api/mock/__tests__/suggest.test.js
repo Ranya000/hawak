@@ -15,10 +15,13 @@ describe('walkingDistance', () => {
 });
 
 describe('suggestRooms', () => {
-  it('offers only cooled rooms with space, nearest first, when the room is just empty', () => {
+  it('offers only cooled rooms with space, those with people first, then nearest first', () => {
     const s = suggestRooms(room('6-2A03'), rooms, '09:35');
     expect(s.every((x) => x.kind === 'cooled')).toBe(true);
-    expect(ids(s)).toEqual(['6-2A04', '6-2A05', '6-1A03']);
+    // 2A04 is nearer but empty: sitting in 2A05 lets 2A04 turn off.
+    expect(ids(s)[0]).toBe('6-2A05');
+    expect(s.every((x) => x.room.estimated > 0)).toBe(true);
+    expect(ids(s)).not.toContain('6-2A04');
   });
 
   it('never suggests rooms with a lecture now, a lecture soon (pre-cooling) or that are too full', () => {
@@ -37,6 +40,21 @@ describe('suggestRooms', () => {
   });
 
   it('stays inside the same building and returns nothing when nothing is cooled', () => {
-    expect(suggestRooms(room('7-1A02'), rooms, '09:35')).toEqual([]);
+    const s = suggestRooms(room('7-2B03'), rooms, '09:35');
+    expect(s.length).toBeGreaterThan(0);
+    expect(s.every((x) => x.room.building === 7)).toBe(true);
+    const allOff = rooms.filter((r) => r.building === 7).map((r) => ({ ...r, ac: 'off', source: null }));
+    expect(suggestRooms(allOff.find((r) => r.code === '2B03'), allOff, '09:35')).toEqual([]);
+  });
+
+  it('in a wing building, suggests the empty rooms of an already cooled wing first', () => {
+    const s = suggestRooms(room('7-2B03'), rooms, '09:35');
+    // 2A is cooled for a lecture in 2A02; its other rooms are empty and cost nothing extra.
+    expect(ids(s)[0].startsWith('7-2A')).toBe(true);
+    expect(s[0].kind).toBe('cooled');
+  });
+
+  it('counts walking distance by how far apart the wings are', () => {
+    expect(walkingDistance('2A01', '2D01')).toBeGreaterThan(walkingDistance('2A01', '2B01'));
   });
 });

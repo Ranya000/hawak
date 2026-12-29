@@ -71,6 +71,7 @@ export default function RoomDrawer({ roomId, onClose, onChanged }) {
 
             <section>
               <h3 className="panel-title">{t('admin.room.manualTitle')}</h3>
+              {data.unit && <p className="readonly-note wing-manual"><Icon name="info" size={18} />{t('admin.room.wingNote', { codes: data.unit.codes.join('، ') })}</p>}
               <ManualControl roomId={roomId} acState={data.room.ac} override={data.override} onDone={changed} />
             </section>
 

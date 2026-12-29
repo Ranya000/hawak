@@ -8,6 +8,7 @@ import './admin.css';
 
 const SECTIONS = ['monitor', 'alerts', 'reports', 'settings'];
 const BUILDINGS = [6, 7];
+const WING_BUILDINGS = [7]; // one AC unit per wing
 
 export default function AdminShell({ children, alertCount }) {
   const { t, toggle } = useLang();
@@ -38,7 +39,7 @@ export default function AdminShell({ children, alertCount }) {
         <label className="select-wrap">
           <span className="visually-hidden">{t('admin.buildingSelect')}</span>
           <select value={building} onChange={(e) => { params.set('b', e.target.value); params.delete('room'); setParams(params); }}>
-            {BUILDINGS.map((b) => <option key={b} value={b}>{t('loc.building', { n: b })}</option>)}
+            {BUILDINGS.map((b) => <option key={b} value={b}>{t(WING_BUILDINGS.includes(b) ? 'admin.buildingWing' : 'loc.building', { n: b })}</option>)}
           </select>
         </label>
         <button type="button" className="lang" onClick={toggle} aria-label={t('langSwitchLabel')}>

@@ -56,8 +56,17 @@ export default function MonitorPage() {
       </div>
 
       <section className="kpis" aria-label={t('admin.nav.monitor')}>
-        <Kpi value={`${k.on} / ${k.total}`} label={t('admin.kpi.on')} />
-        <Kpi value={k.onEmpty} label={t('admin.kpi.onEmpty')} hint={k.onEmpty ? t('admin.kpi.onEmptyHint') : null} highlight={k.onEmpty > 0} />
+        {data.control === 'wing' ? (
+          <>
+            <Kpi value={`${k.on} / ${k.total}`} label={t('admin.kpi.onWing')} hint={t('admin.kpi.onWingHint', { n: k.roomsCooled, m: k.rooms })} />
+            <Kpi value={k.onEmpty} label={t('admin.kpi.onEmptyWing')} hint={k.onEmpty ? t('admin.kpi.onEmptyHint') : null} highlight={k.onEmpty > 0} />
+          </>
+        ) : (
+          <>
+            <Kpi value={`${k.on} / ${k.total}`} label={t('admin.kpi.on')} />
+            <Kpi value={k.onEmpty} label={t('admin.kpi.onEmpty')} hint={k.onEmpty ? t('admin.kpi.onEmptyHint') : null} highlight={k.onEmpty > 0} />
+          </>
+        )}
         <Kpi value={k.alerts} label={t('admin.kpi.alerts')} />
         <Kpi value={k.savedToday.kwh} label={t('admin.kpi.saved')} hint={t('admin.kpi.savedSar', { n: k.savedToday.sar })} />
       </section>
@@ -68,11 +77,18 @@ export default function MonitorPage() {
             <section key={f.floor} className="floor" aria-labelledby={`floor-${f.floor}`}>
               <header className="floor-head">
                 <h2 id={`floor-${f.floor}`}>{t('loc.floor', { n: f.floor })}</h2>
-                <span className="muted small">{t('admin.floorControl')}</span>
+                <span className="muted small">{t(f.control === 'wing' ? 'admin.floorControlWing' : 'admin.floorControl')}</span>
               </header>
               {f.wings.map((w) => (
-                <div key={w.wing} className="wing">
+                <div key={w.wing} className={`wing${w.unit ? ` wing-unit unit-${w.unit.offIn !== null ? 'warn' : w.unit.ac}` : ''}`}>
                   <h3 className="wing-label">{t('loc.wing', { w: w.wing })}</h3>
+                  {w.unit && (
+                    <p className="unit-line">
+                      <Icon name={w.unit.ac === 'on' ? 'snow' : 'power'} size={15} />
+                      <b>{w.unit.offIn !== null ? t('admin.unit.empty', { n: w.unit.offIn }) : w.unit.reason ? t(`admin.unit.${w.unit.reason.kind}`, { code: w.unit.reason.code }) : t('admin.unit.off')}</b>
+                      <span className="muted">{t('admin.unit.people', { occ: w.unit.occupied, rooms: w.unit.rooms })}</span>
+                    </p>
+                  )}
                   <div className="tiles">
                     {w.rooms.map((r) => <RoomTile key={r.id} room={r} selected={r.id === roomId} onOpen={openRoom} />)}
                   </div>

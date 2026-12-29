@@ -16,7 +16,7 @@ client = TestClient(app)
 
 def test_health_and_accuracy():
     h = client.get("/api/health").json()
-    assert h["ok"] and h["rooms"] == 36
+    assert h["ok"] and h["rooms"] == 64        # buildings 6 and 7, 32 rooms each
     assert h["demoDayMaePeople"] < 1.5
 
 

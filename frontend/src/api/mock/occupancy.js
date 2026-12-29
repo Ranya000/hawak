@@ -4,6 +4,7 @@ import { RULES } from './config.js';
 import { currentLecture } from './schedule.js';
 import { toMin, toHHMM } from './time.js';
 import { current as settings } from './settings.js';
+import { unitKey, unitRooms } from './units.js';
 
 import { DEMO_NOW } from './building.js';
 
@@ -55,6 +56,8 @@ async function getJson(path) {
 
 // Applies the model's answers to the mock's rooms. If a room the model sees as empty has been empty
 // long enough, the AC turns off, as the real system would have done.
+// In a wing building the whole wing must be empty: the wing turns off after its last room has been
+// empty long enough, and stays on while any room has a lecture, pre-cooling or manual control.
 export function applyOccupancy(rooms, data, now, addLog) {
   for (const room of rooms) {
     const x = data.rooms[room.id];
@@ -65,15 +68,33 @@ export function applyOccupancy(rooms, data, now, addLog) {
     room.devices = x.devices;
     room.modelEmpty = x.empty;
     room.emptyFor = x.empty ? x.emptyFor : 0;
-    const autoOff = room.ac === 'on' && room.source === 'student' && !room.override && x.empty
-      && x.emptyFor >= RULES.emptyOffMinutes && !currentLecture(room, now) && room.onSince;
-    if (autoOff) {
-      const offAt = toMin(now) - x.emptyFor + RULES.emptyOffMinutes;
-      room.past.push({ from: toMin(room.onSince), to: offAt, source: 'student' });
-      addLog(room.id, { at: toHHMM(offAt), action: 'off', reason: 'empty', status: 'confirmed' });
-      Object.assign(room, { ac: 'off', source: null, onSince: null, emptyFor: 0 });
+  }
+  const seen = new Set();
+  for (const room of rooms) {
+    const key = unitKey(room);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const members = unitRooms(room, rooms);
+    const starter = members.find((m) => m.source === 'student' && m.onSince);
+    if (!starter || starter.ac !== 'on') continue;
+    const blocked = members.some((m) => m.noData || !m.modelEmpty || m.override || currentLecture(m, now) || m.source === 'precool' || m.source === 'lecture');
+    if (blocked) continue;
+    const emptyFor = Math.min(...members.map((m) => m.emptyFor));
+    if (emptyFor < RULES.emptyOffMinutes) continue;
+    const offAt = toMin(now) - emptyFor + RULES.emptyOffMinutes;
+    starter.past.push({ from: toMin(starter.onSince), to: offAt, source: 'student' });
+    for (const m of members) {
+      addLog(m.id, { at: toHHMM(offAt), action: 'off', reason: 'empty', status: 'confirmed' });
+      Object.assign(m, { ac: 'off', source: null, onSince: null, emptyFor: 0 });
     }
   }
+}
+
+// How long a whole unit (a room, or a wing) has been empty, as the model sees it. null if anyone is there.
+export function unitEmptyFor(room, rooms) {
+  const members = unitRooms(room, rooms);
+  if (members.some((m) => m.noData || !(m.modelEmpty ?? m.estimated === 0))) return null;
+  return Math.min(...members.map((m) => m.emptyFor || 0));
 }
 
 export async function loadOccupancy(rooms, now, addLog) {

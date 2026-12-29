@@ -6,7 +6,37 @@ import { toMin, toHHMM } from './time.js';
 import { acIntervals, occupancySeries, savings } from './admin.js';
 import { CAUTION_LEVELS, DEFAULTS, LEVELS_FALLBACK, LIMITS, current, reset, save, validate } from './settings.js';
 import { requireRole } from './auth.js';
-import { NOW, rooms, alerts, ApiError, respond, findRoom, refreshOccupancy } from './state.js';
+import { controlOf, unitRooms } from './units.js';
+import { parseRoomCode } from './rooms.js';
+import { NOW, rooms, alerts, decisions, ApiError, respond, findRoom, refreshOccupancy } from './state.js';
+
+// What students chose when their empty room had nearby cooled rooms to offer, and what declining cost:
+// the AC their choice turned on (a room, or in a wing building the whole wing) and for how long.
+function qrChoices(buildingId) {
+  const mine = decisions.filter((d) => findRoom(d.room).building === Number(buildingId));
+  const now = toMin(NOW);
+  const declined = mine.filter((d) => d.choice === 'declined').map((d) => {
+    const room = findRoom(d.room);
+    const at = toMin(d.at);
+    const i = acIntervals(room).find((x) => x.from <= at + 1 && at < Math.max(x.to, x.open ? now + 1 : x.to));
+    const minutes = i ? Math.max(0, Math.min(i.to, now) - Math.max(i.from, at)) : 0;
+    const units = unitRooms(room, rooms).length;
+    const { wing, floor } = parseRoomCode(room.code);
+    return { at: d.at, roomId: room.id, code: room.code, floor, wing, roomsCooled: units, minutes, stillOn: Boolean(i?.open) };
+  }).sort((a, b) => toMin(a.at) - toMin(b.at));
+  const accepted = mine.filter((d) => d.choice === 'accepted');
+  const extraRoomMinutes = declined.reduce((n, d) => n + d.minutes * d.roomsCooled, 0);
+  return {
+    control: controlOf(buildingId),
+    accepted: accepted.length,
+    declined: declined.length,
+    noOption: mine.filter((d) => d.choice === 'noOption').length,
+    roomsCooledByDeclines: declined.reduce((n, d) => n + d.roomsCooled, 0),
+    extraRoomMinutes,
+    extraKwh: Math.round((extraRoomMinutes / 60) * ENERGY.kwPerCooledRoom),
+    declinedList: declined,
+  };
+}
 
 function buildingRooms(buildingId) {
   if (!BUILDINGS[buildingId]) throw new ApiError(404, 'building_not_found');
@@ -98,6 +128,7 @@ export const pagesApi = {
         busiestHour: busiest && busiest.people > 0 ? busiest.hour : null,
         unused: rows.filter((r) => r.acMinutes === 0 && !r.peak).map((r) => r.code),
         hourly,
+        choices: qrChoices(buildingId),
         rooms: rows.sort((x, y) => y.acMinutes - x.acMinutes || x.code.localeCompare(y.code)),
       };
     }),

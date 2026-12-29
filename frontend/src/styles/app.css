@@ -166,3 +166,4 @@ legend { padding: 0; }
 @media (min-width: 600px) {
   .shell { padding-top: var(--sp-8); }
 }
+.wing-note { display: flex; gap: 6px; align-items: flex-start; justify-content: center; text-align: start; color: var(--text-2); background: var(--st-lecture-bg); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); margin-top: 0; }

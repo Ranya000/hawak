@@ -17,6 +17,61 @@ function Kpi({ value, label, hint }) {
   );
 }
 
+// What students chose when they scanned the code of an empty room, and what declining cost.
+function Choices({ c }) {
+  const { t, fmt } = useLang();
+  const wing = c.control === 'wing';
+  const offered = c.accepted + c.declined;
+  const hours = Math.round(c.extraRoomMinutes / 6) / 10;
+  if (offered + c.noOption === 0) {
+    return (
+      <section className="panel-box choices" aria-labelledby="choices-h">
+        <h2 id="choices-h" className="panel-title"><Icon name="users" size={18} />{t('admin.reports.choicesTitle')}</h2>
+        <p className="muted">{t('admin.reports.choicesNone')}</p>
+      </section>
+    );
+  }
+  return (
+    <section className="panel-box choices" aria-labelledby="choices-h">
+      <h2 id="choices-h" className="panel-title"><Icon name="users" size={18} />{t('admin.reports.choicesTitle')}</h2>
+      <p className="muted small">{t(wing ? 'admin.reports.choicesIntroWing' : 'admin.reports.choicesIntro')}</p>
+      <div className="choice-stats">
+        <p className="choice-stat ok"><b>{c.accepted}</b>{t('admin.reports.accepted')}</p>
+        <p className="choice-stat no"><b>{c.declined}</b>{t(wing ? 'admin.reports.declinedWing' : 'admin.reports.declined')}</p>
+        <p className="choice-stat"><b>{c.noOption}</b>{t('admin.reports.noOption')}</p>
+      </div>
+      {offered > 0 && (
+        <>
+          <div className="choice-bar" aria-hidden="true">
+            <span className="ok" style={{ width: `${(c.accepted / offered) * 100}%` }} />
+            <span className="no" style={{ width: `${(c.declined / offered) * 100}%` }} />
+          </div>
+          <p className="small">{t('admin.reports.rate', { p: Math.round((c.accepted / offered) * 100) })}</p>
+        </>
+      )}
+      {c.declined > 0 && (
+        <>
+          <p className="small extra-line">
+            {wing
+              ? t('admin.reports.extraWing', { n: c.declined, wings: c.declined, rooms: c.roomsCooledByDeclines, h: hours, kwh: c.extraKwh })
+              : t('admin.reports.extra', { h: hours, kwh: c.extraKwh })}
+          </p>
+          <h3 className="field-label">{t('admin.reports.declinedTitle')}</h3>
+          <ul className="declined-list">
+            {c.declinedList.map((d) => (
+              <li key={`${d.at}-${d.code}`}>
+                <span>{t('admin.reports.declinedRow', { time: fmt.time(d.at), code: d.code, wing: `${d.floor}${d.wing}`, rooms: d.roomsCooled })}</span>
+                <span className="muted nowrap">{d.stillOn ? t('admin.reports.stillOn') : ''}{d.stillOn && d.minutes ? ' · ' : ''}{d.minutes ? t(d.minutes < 60 ? 'admin.reports.m' : 'admin.reports.hm', { h: Math.floor(d.minutes / 60), m: d.minutes < 60 ? d.minutes : d.minutes % 60 }) : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="muted small">{t('admin.reports.choicesHint')}</p>
+    </section>
+  );
+}
+
 function downloadCsv(rows, building) {
   const head = ['room', 'capacity', 'ac_minutes', 'lecture_minutes', 'qr_minutes', 'manual_minutes', 'peak_people', 'lectures_held'];
   const lines = rows.map((r) => [r.code, r.capacity, r.acMinutes, r.lectureMinutes, r.studentMinutes, r.manualMinutes, r.peak ?? '', r.lectures].join(','));
@@ -61,6 +116,8 @@ export default function ReportsPage() {
             <BarChart data={data.hourly} valueKey="cooled" max={data.totals.rooms} label={`${t('admin.reports.cooledChart')} (${t('admin.reports.ofRooms', { n: data.totals.rooms })})`} formatHour={hour} />
             <BarChart data={data.hourly} valueKey="people" label={t('admin.reports.peopleChart')} formatHour={hour} tone="lecture" />
           </div>
+
+          <Choices c={data.choices} />
 
           <section className="panel-box unused" aria-labelledby="unused-h">
             <h2 id="unused-h" className="panel-title"><Icon name="moon" size={18} />{t('admin.reports.unusedTitle')}</h2>
