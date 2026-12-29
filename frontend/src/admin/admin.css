@@ -264,3 +264,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .settings-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
 .settings-fields:disabled .level { cursor: default; }
 .settings-fields:disabled input { background: var(--surface-muted); color: var(--text-2); }
+.demo-accounts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.demo-accounts legend { margin-bottom: var(--sp-2); }
+.demo-account { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 60px; padding: var(--sp-3) var(--sp-4); text-align: start; font: inherit; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); cursor: pointer; transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.demo-account:hover { border-color: var(--primary); }
+.demo-account.is-on { border: 2px solid var(--primary); background: var(--primary-soft); }
+.demo-account-text { display: flex; flex-direction: column; gap: 2px; }
+.demo-account-text small { color: var(--text-3); font-size: var(--fs-caption); }

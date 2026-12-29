@@ -5,6 +5,14 @@ import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import './admin.css';
 
+// Demo build only (VITE_DEMO_LOGIN=1): the two demo accounts are shown and fill the form in one tap,
+// so a presentation does not stop for typing. The real system never shows a password.
+const DEMO = import.meta.env.VITE_DEMO_LOGIN === '1';
+const DEMO_ACCOUNTS = [
+  { username: 'supervisor', password: 'Hawak@2026', role: 'supervisor' },
+  { username: 'tech', password: 'Hawak@2026', role: 'technician' },
+];
+
 // Only paths inside the dashboard are accepted after sign-in.
 const safeNext = (n) => (n && /^\/admin(\/|\?|$)/.test(n) && !n.startsWith('/admin/login') ? n : '/admin');
 
@@ -14,14 +22,16 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(DEMO ? DEMO_ACCOUNTS[0].username : '');
+  const [password, setPassword] = useState(DEMO ? DEMO_ACCOUNTS[0].password : '');
   const [show, setShow] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | sending
   const [error, setError] = useState(null); // { key, vars, field }
   const [lockLeft, setLockLeft] = useState(0);
   const userRef = useRef(null);
   const passRef = useRef(null);
+  const submitRef = useRef(null);
+  const pick = (a) => { setUsername(a.username); setPassword(a.password); setError(null); submitRef.current?.focus(); };
 
   useEffect(() => {
     if (!lockLeft) return undefined;
@@ -66,6 +76,24 @@ export default function LoginPage() {
           <h1 id={`${id}-h`} className="admin-h1">{t('login.title')}</h1>
           <p className="muted small">{t('login.intro')}</p>
 
+          {DEMO && (
+            <fieldset className="demo-accounts">
+              <legend className="field-label">{t('login.pick')}</legend>
+              {DEMO_ACCOUNTS.map((a) => {
+                const on = username === a.username && password === a.password;
+                return (
+                  <button key={a.username} type="button" className={`demo-account${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => pick(a)}>
+                    <span className="avatar" aria-hidden="true">{t(`login.role.${a.role}`).slice(0, 1)}</span>
+                    <span className="demo-account-text">
+                      <b>{t(`login.role.${a.role}`)}</b>
+                      <small>{t(`login.can.${a.role}`)}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </fieldset>
+          )}
+
           <div className="field">
             <label className="field-label" htmlFor={`${id}-u`}>{t('login.username')}</label>
             <input id={`${id}-u`} ref={userRef} className={`input${error?.field === 'user' ? ' has-error' : ''}`} dir="ltr"
@@ -90,12 +118,12 @@ export default function LoginPage() {
             {error && t(error.key, { ...error.vars, s: lockLeft })}
           </p>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={phase === 'sending' || locked}>
+          <button ref={submitRef} type="submit" className="btn btn-primary btn-block" disabled={phase === 'sending' || locked}>
             {phase === 'sending' ? t('login.sending') : locked ? t('login.wait', { s: lockLeft }) : t('login.submit')}
           </button>
           <p className="muted small login-note">{t('login.students')}</p>
         </form>
-        <p className="muted small login-demo">{t('login.demoNote')}</p>
+        <p className="muted small login-demo">{t(DEMO ? 'login.demoShown' : 'login.demoNote')}</p>
       </main>
     </div>
   );

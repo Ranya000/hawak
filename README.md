@@ -16,7 +16,7 @@ Every push to `main` publishes the platform to GitHub Pages (`.github/workflows/
 Pages has no server, so the AI service does not run there. Its answers for the demo moment (09:35) were saved from the trained model into `frontend/public/ai/` by `python -m backend.hawak_ai.export_static`; run it again after retraining. Other times (`?now=`) use the built-in fallback numbers.
 
 ## Maintenance sign-in
-The dashboard (`/admin`) asks for a username and password; students never sign in. Two demo accounts: `supervisor` (can change settings) and `tech` (AC technician, settings read-only). The demo password is not in this repository; ask the team for it.
+The dashboard (`/admin`) asks for a username and password; students never sign in. Two demo accounts: `supervisor` (can change settings) and `tech` (AC technician, settings read-only). The online demo (built with `VITE_DEMO_LOGIN=1`) shows both accounts on the sign-in page with the password filled in, so a presentation is quick; these accounts protect nothing real. Without that setting the page shows empty fields.
 
 ## Run everything
 ```bash
