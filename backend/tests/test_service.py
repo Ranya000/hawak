@@ -36,3 +36,16 @@ def test_series_and_errors():
     assert client.get("/api/occupancy/6-9Z99/series").status_code == 404
     assert client.get("/api/occupancy", params={"at": "23:00"}).json()["closed"] is True
     assert client.get("/api/occupancy/6-2A01/series", params={"until": "23:00"}).status_code == 422
+
+
+def test_caution_levels_and_day():
+    bal = client.get("/api/occupancy", params={"building": 6}).json()
+    sav = client.get("/api/occupancy", params={"building": 6, "caution": "saving"}).json()
+    assert sav["emptyThreshold"] > bal["emptyThreshold"]
+    n_empty = lambda r: sum(x["empty"] for x in r["rooms"].values())  # noqa: E731
+    assert n_empty(sav) >= n_empty(bal)
+    assert client.get("/api/occupancy", params={"caution": "nope"}).status_code == 422
+    levels = client.get("/api/model").json()["levels"]
+    assert levels["cautious"]["acTimeSaved"] < levels["balanced"]["acTimeSaved"] < levels["saving"]["acTimeSaved"]
+    d = client.get("/api/occupancy/day", params={"building": 6, "until": "09:35"}).json()
+    assert len(d["rooms"]) == 32 and d["rooms"]["6-2A01"][-1]["t"] == "09:30"

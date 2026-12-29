@@ -54,6 +54,13 @@ Tile `status.kind`: `lecture`, `student`, `precool`, `manual`, `off`, `manualOff
 
 The savings figure is an estimate: cooled room-minutes compared with cooling every room from opening time, at an assumed load per room and tariff (`frontend/src/api/mock/config.js`). Replace with metered data when available.
 
+## Admin: alerts, reports, settings
+- `GET /admin/buildings/:b/alerts` → `{ counts: { open, resolved }, alerts: [{ id, type, roomId, roomCode, at, resolved, resolvedAt, resolvedBy, resolvedNote, detail }] }`. Open first, newest first. `detail` depends on `type`: `no_data` → `fallbackUntil`; `student_report` → `report`, `note`; `manual_active` → `action`, `until`, `reason`, `by`.
+- `POST /admin/alerts/:id/resolve` `{ by, note? }` → `{ ok }`. `409 already_resolved`.
+- `GET /admin/buildings/:b/report` → today from opening time to now: `totals` (`acMinutes`, `baselineMinutes`, `saved`, `qrRooms`), `hourly` (`hour`, `cooled`, `people`), `busiestHour`, `unused` (room codes with no AC and nobody seen), `rooms` (minutes by `lecture` / `student` (QR) / `manual`, `peak`, `lectures`).
+- `GET /admin/settings` → `rules`, `energy`, `caution` (`cautious` | `balanced` | `saving`), `limits`, `levels` (saving and wrong turn-offs per caution level, from `GET /api/model`).
+- `PUT /admin/settings` `{ rules?, energy?, caution? }` → `{ ok }`; a value outside `limits` → `422 invalid_setting:<field>`. `DELETE /admin/settings` restores the defaults.
+
 ## AI service (occupancy)
 Separate service in `backend/`. The platform asks it for the estimate of every room; it never sees names or device identities, only counts.
 
@@ -68,7 +75,10 @@ Separate service in `backend/`. The platform asks it for the estimate of every r
 - `noData`: no Wi-Fi readings for the room; the fallback timer applies.
 - Outside opening hours: `{ "closed": true, "rooms": {} }`.
 
+`caution=cautious|balanced|saving` (default balanced) picks how sure the model must be before calling a room empty.
+
 `GET /api/occupancy/{roomId}/series?until=09:35&step=15`: estimate and devices since opening, for the admin chart.
+`GET /api/occupancy/day?building=6&until=09:35`: the same for every room of a building, for the reports page.
 `GET /api/model`: model type, features and its test results. `GET /api/health`.
 
 In the prototype the Wi-Fi readings are simulated from `shared/demo-building.json` (`backend/hawak_ai/feed.py`). In the university, that module is replaced by a reader of the Wi-Fi controller; the model and the API stay the same.

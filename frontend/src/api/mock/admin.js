@@ -20,7 +20,7 @@ function noise(seed, i) {
 }
 
 // Intervals when the AC was on today, with why it went on and off.
-function acIntervals(room) {
+export function acIntervals(room) {
   const now = toMin(NOW);
   const out = [];
   for (const l of room.schedule) {
@@ -41,7 +41,7 @@ function acIntervals(room) {
     .sort((a, b) => a.from - b.from);
 }
 
-function occupancySeries(room) {
+export function occupancySeries(room) {
   const res = [];
   const end = toMin(NOW);
   const intervals = acIntervals(room);
@@ -91,7 +91,7 @@ export function tileState(room) {
   return { tone: 'off', kind: 'off', next: next && next.minutesUntil <= 60 ? next.start : null };
 }
 
-function savings(buildingRooms) {
+export function savings(buildingRooms) {
   const now = toMin(NOW);
   const baseline = buildingRooms.length * Math.max(0, now - toMin(ENERGY.baselineFrom));
   const actual = buildingRooms.reduce((sum, r) => sum + acIntervals(r).reduce((s, i) => s + (i.to - i.from), 0), 0);

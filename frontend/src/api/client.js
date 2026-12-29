@@ -33,7 +33,10 @@ const httpApi = {
 
 export const api = BASE ? httpApi : mockApi;
 
-import { adminApi as mockAdminApi } from './mock/admin.js';
+import { adminApi as mockAdminBase } from './mock/admin.js';
+import { pagesApi } from './mock/admin-pages.js';
+
+const mockAdminApi = { ...mockAdminBase, ...pagesApi };
 
 const httpAdminApi = {
   getBuilding: (b) => http('GET', `/admin/buildings/${b}`),
@@ -41,6 +44,12 @@ const httpAdminApi = {
   setOverride: (id, body) => http('PUT', `/admin/rooms/${id}/override`, body),
   clearOverride: (id, body) => http('DELETE', `/admin/rooms/${id}/override`, body),
   getCommand: (cid) => http('GET', `/commands/${cid}`),
+  getAlerts: (b) => http('GET', `/admin/buildings/${b}/alerts`),
+  resolveAlert: (id, body) => http('POST', `/admin/alerts/${id}/resolve`, body),
+  getReport: (b) => http('GET', `/admin/buildings/${b}/report`),
+  getSettings: () => http('GET', '/admin/settings'),
+  saveSettings: (body) => http('PUT', '/admin/settings', body),
+  resetSettings: () => http('DELETE', '/admin/settings'),
 };
 
 export const adminApi = BASE ? httpAdminApi : mockAdminApi;

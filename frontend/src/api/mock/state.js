@@ -1,6 +1,9 @@
 // Shared in-memory state for the mock backend (student and admin sides).
 import { DEMO_NOW, ON_SINCE, SEED_ALERTS, SPECIAL, seedRooms } from './building.js';
 import { loadOccupancy } from './occupancy.js';
+import { loadSettings } from './settings.js';
+
+loadSettings();
 
 const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
 export const NOW = /^\d{2}:\d{2}$/.test(params.get('now') || '') ? params.get('now') : DEMO_NOW;
@@ -27,6 +30,7 @@ export class ApiError extends Error {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ready = null; // the AI service is asked once, on the first request
+export const refreshOccupancy = () => { ready = loadOccupancy(rooms, NOW, addLog); return ready; };
 export async function respond(fn) {
   ready = ready || loadOccupancy(rooms, NOW, addLog);
   await Promise.all([wait(250), ready]);

@@ -1,4 +1,6 @@
 import { NavLink, useSearchParams } from 'react-router-dom';
+import { adminApi } from '../api/client.js';
+import { useLoad } from './useAdmin.js';
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import './admin.css';
@@ -11,6 +13,9 @@ export default function AdminShell({ children, alertCount }) {
   const [params, setParams] = useSearchParams();
   const building = params.get('b') || '6';
   const qs = `?b=${building}`;
+  // Pages that do not load the building themselves still show how many alerts are open.
+  const own = useLoad(() => (alertCount === undefined ? adminApi.getAlerts(building) : Promise.resolve(null)), [building, alertCount === undefined], 30000);
+  const count = alertCount ?? own.data?.counts.open ?? 0;
 
   return (
     <div className="admin">
@@ -20,7 +25,7 @@ export default function AdminShell({ children, alertCount }) {
           {SECTIONS.map((s) => (
             <NavLink key={s} to={`/admin/${s === 'monitor' ? '' : s}${qs}`} end className={({ isActive }) => `admin-nav-item${isActive ? ' is-active' : ''}`}>
               {t(`admin.nav.${s}`)}
-              {s === 'alerts' && alertCount > 0 && <span className="count-badge">{alertCount}</span>}
+              {s === 'alerts' && count > 0 && <span className="count-badge">{count}</span>}
             </NavLink>
           ))}
         </nav>

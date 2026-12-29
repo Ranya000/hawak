@@ -3,7 +3,9 @@ import Home from './pages/Home.jsx';
 import RoomPage from './pages/RoomPage.jsx';
 import ReportPage from './pages/ReportPage.jsx';
 import MonitorPage from './admin/MonitorPage.jsx';
-import SoonPage from './admin/SoonPage.jsx';
+import AlertsPage from './admin/AlertsPage.jsx';
+import ReportsPage from './admin/ReportsPage.jsx';
+import SettingsPage from './admin/SettingsPage.jsx';
 
 export default function App() {
   return (
@@ -12,7 +14,9 @@ export default function App() {
       <Route path="/r/:roomId" element={<RoomPage />} />
       <Route path="/r/:roomId/report" element={<ReportPage />} />
       <Route path="/admin" element={<MonitorPage />} />
-      <Route path="/admin/:section" element={<SoonPage />} />
+      <Route path="/admin/alerts" element={<AlertsPage />} />
+      <Route path="/admin/reports" element={<ReportsPage />} />
+      <Route path="/admin/settings" element={<SettingsPage />} />
       <Route path="*" element={<Home />} />
     </Routes>
   );

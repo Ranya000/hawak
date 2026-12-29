@@ -3,6 +3,7 @@
 import { RULES } from './config.js';
 import { currentLecture } from './schedule.js';
 import { toMin, toHHMM } from './time.js';
+import { current as settings } from './settings.js';
 
 const AI_URL = (import.meta.env && import.meta.env.VITE_AI_URL) || '/api';
 const TIMEOUT_MS = 2500;
@@ -46,7 +47,7 @@ export function applyOccupancy(rooms, data, now, addLog) {
 
 export async function loadOccupancy(rooms, now, addLog) {
   try {
-    const data = await getJson(`/occupancy?at=${now}`);
+    const data = await getJson(`/occupancy?at=${now}&caution=${settings.caution}`);
     applyOccupancy(rooms, data, now, addLog);
     source.value = 'model';
   } catch {
@@ -57,7 +58,24 @@ export async function loadOccupancy(rooms, now, addLog) {
 export async function modelSeries(roomId, now) {
   if (source.value !== 'model') return null;
   try {
-    return (await getJson(`/occupancy/${roomId}/series?until=${now}`)).series;
+    return (await getJson(`/occupancy/${roomId}/series?until=${now}&caution=${settings.caution}`)).series;
+  } catch {
+    return null;
+  }
+}
+
+export async function modelDay(building, now) {
+  if (source.value !== 'model') return null;
+  try {
+    return (await getJson(`/occupancy/day?building=${building}&until=${now}&caution=${settings.caution}`)).rooms;
+  } catch {
+    return null;
+  }
+}
+
+export async function modelLevels() {
+  try {
+    return (await getJson('/model')).levels;
   } catch {
     return null;
   }

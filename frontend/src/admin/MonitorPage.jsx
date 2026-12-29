@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adminApi } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
@@ -103,6 +103,7 @@ export default function MonitorPage() {
               </li>
             ))}
           </ul>
+          <Link className="panel-link" to={`/admin/alerts?b=${building}`}>{t('admin.alertsAll')}</Link>
         </aside>
       </div>
 
