@@ -109,6 +109,22 @@ export default {
     lectureInProgress: 'The AC cannot be turned on during a lecture',
   },
 
+  demo: {
+    title: 'Try the demo',
+    intro: 'Demo version with simulated data, set on Sunday at 9:35 am. Pick a story, as if you scanned the code on a room door.',
+    more: 'Other cases',
+    orType: 'Or type any room',
+    reset: 'Restart the demo',
+    s: {
+      emptySuggest: { place: 'Building 6 · room 2A02', title: 'Empty room, AC off', story: 'Suggests a nearby cooled room with space instead of cooling another room' },
+      wing: { place: 'Building 7 · room 2B03 · by wing', title: 'Wing is off', story: 'Suggests a room in a wing that is already cooled instead of a whole wing' },
+      admin: { place: 'For maintenance', title: 'Maintenance dashboard', story: 'Monitoring, alerts, reports and manual control' },
+      precool: { place: 'Building 6 · room 2B04', title: 'Lecture in 5 minutes', story: 'Pre-cooling started automatically' },
+      acOn: { place: 'Building 6 · room 2A05', title: 'Cooled room with students', story: 'The room is ready' },
+      lectureNow: { place: 'Building 6 · room 2A01', title: 'Lecture in progress', story: 'Suggests another room for anyone who wants to sit' },
+      wingCooled: { place: 'Building 7 · room 2A01 · by wing', title: 'Cooled with its wing', story: 'Space at no extra cost: the wing is cooled for a lecture' },
+    },
+  },
   home: {
     title: 'Cooling when you need it, only then',
     intro: 'Scan the code on the classroom door, or enter the room number here.',

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLang } from '../i18n/index.jsx';
 import Shell from '../components/Shell.jsx';
 import Button from '../components/Button.jsx';
+import DemoPicker, { DEMO } from './DemoPicker.jsx';
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const normalise = (s) => s.trim().toUpperCase().replace(/[٠-٩]/g, (d) => AR_DIGITS.indexOf(d));
@@ -33,6 +34,8 @@ export default function Home() {
         <h1 className="hero-title">{t('home.title')}</h1>
         <p className="muted">{t('home.intro')}</p>
       </div>
+      {DEMO && <DemoPicker />}
+      {DEMO && <h2 className="section-title">{t('demo.orType')}</h2>}
       <form className="form" onSubmit={submit} noValidate>
         <div className="field">
           <label className="field-label" htmlFor={`${id}-b`}>{t('home.building')}</label>

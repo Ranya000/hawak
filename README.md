@@ -14,6 +14,7 @@ A platform that turns classroom AC on only when it is needed: before lectures, o
 ## Online version
 Every push to `main` publishes the platform to GitHub Pages (`.github/workflows/pages.yml`): https://ranya000.github.io/hawak/
 Pages has no server, so the AI service does not run there. Its answers for the demo moment (09:35) were saved from the trained model into `frontend/public/ai/` by `python -m backend.hawak_ai.export_static`; run it again after retraining. Other times (`?now=`) use the built-in fallback numbers.
+The online build also sets `VITE_DEMO=1`, which puts the demo stories (the rooms on the QR signs) on the home page.
 
 ## Maintenance sign-in
 The dashboard (`/admin`) asks for a username and password; students never sign in. Two demo accounts: `supervisor` (can change settings) and `tech` (AC technician, settings read-only). The online demo (built with `VITE_DEMO_LOGIN=1`) shows both accounts on the sign-in page with the password filled in, so a presentation is quick; these accounts protect nothing real. Without that setting the page shows empty fields.

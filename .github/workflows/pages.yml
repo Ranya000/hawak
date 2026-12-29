@@ -38,6 +38,7 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
           VITE_AI_STATIC: '1'
           VITE_DEMO_LOGIN: '1'   # show the demo accounts on the sign-in page
+          VITE_DEMO: '1'         # show the demo stories on the home page
         run: |
           npx vite build
           # Room links from QR codes (/r/...) open the app too.
