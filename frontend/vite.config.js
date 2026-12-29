@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 const AI = process.env.HAWAK_AI_URL || 'http://127.0.0.1:8000';
 
 export default defineConfig({
+  // GitHub Pages serves the site under /<repository>/; set BASE_PATH=/hawak/ for that build.
+  base: process.env.BASE_PATH || '/',
   plugins: [react()],
   server: {
     host: true,

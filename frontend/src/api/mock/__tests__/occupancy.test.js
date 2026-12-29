@@ -31,3 +31,14 @@ describe('applyOccupancy', () => {
     expect([none.noData, none.estimated]).toEqual([true, 3]);
   });
 });
+
+describe('saved model answers for hosting without a server', async () => {
+  const { staticPath } = await import('../occupancy.js');
+  it('maps each AI call to a saved file, only for the demo moment', () => {
+    expect(staticPath('/occupancy?at=09:35&caution=saving')).toBe('occupancy-saving.json');
+    expect(staticPath('/occupancy?at=11:00&caution=saving')).toBeNull();
+    expect(staticPath('/occupancy/day?building=7&until=09:35&caution=balanced')).toBe('day-7-balanced.json');
+    expect(staticPath('/occupancy/6-2A04/series?until=09:35&caution=cautious')).toEqual({ file: 'day-6-cautious.json', room: '6-2A04' });
+    expect(staticPath('/model')).toBe('model.json');
+  });
+});

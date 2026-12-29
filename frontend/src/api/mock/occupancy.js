@@ -5,12 +5,43 @@ import { currentLecture } from './schedule.js';
 import { toMin, toHHMM } from './time.js';
 import { current as settings } from './settings.js';
 
-const AI_URL = (import.meta.env && import.meta.env.VITE_AI_URL) || '/api';
+import { DEMO_NOW } from './building.js';
+
+const env = (import.meta.env || {});
+const AI_URL = env.VITE_AI_URL || '/api';
+// On hosting without a server (GitHub Pages) the model's answers for the demo moment are read from files
+// saved by backend/hawak_ai/export_static.py. Other times than the demo moment use the fallback numbers.
+const STATIC = env.VITE_AI_STATIC === '1';
 const TIMEOUT_MS = 2500;
+
+export function staticPath(path) {
+  const u = new URL(path, 'http://x');
+  const q = u.searchParams;
+  const caution = q.get('caution') || 'balanced';
+  const at = q.get('at') || q.get('until');
+  if (u.pathname === '/model') return 'model.json';
+  if (at && at !== DEMO_NOW) return null;
+  if (u.pathname === '/occupancy') return `occupancy-${caution}.json`;
+  if (u.pathname === '/occupancy/day') return `day-${q.get('building')}-${caution}.json`;
+  const m = u.pathname.match(/^\/occupancy\/((\d+)-[^/]+)\/series$/);
+  if (m) return { file: `day-${m[2]}-${caution}.json`, room: m[1] };
+  return null;
+}
 
 export const source = { value: 'fallback' };   // 'model' once the service has answered
 
 async function getJson(path) {
+  if (STATIC) {
+    const target = staticPath(path);
+    if (!target) throw new Error('not_saved');
+    const file = typeof target === 'string' ? target : target.file;
+    const res = await fetch(`${env.BASE_URL || '/'}ai/${file}`);
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (typeof target === 'string') return data;
+    if (!data.rooms[target.room]) throw new Error('404');
+    return { roomId: target.room, series: data.rooms[target.room] };
+  }
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
