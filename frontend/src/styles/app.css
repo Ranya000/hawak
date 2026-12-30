@@ -183,3 +183,9 @@ legend { padding: 0; }
 [dir='ltr'] .demo-qr-open svg { transform: scaleX(-1); }
 .demo-sub { font-size: var(--fs-small); color: var(--text-2); font-weight: var(--fw-bold); margin-top: var(--sp-2); }
 .demo-reset { align-self: center; gap: 6px; background: none; border: 0; cursor: pointer; font: inherit; font-size: var(--fs-small); }
+
+/* Reminder before a student's timer turns the AC off */
+.timer-warn { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-4); border: 2px solid var(--st-warn-fg); background: var(--st-warn-bg); border-radius: var(--r-md); }
+.timer-warn-title { display: flex; align-items: center; gap: 6px; font-weight: var(--fw-bold); color: var(--text); }
+.demo-skip { font-size: var(--fs-caption); color: var(--text-3); border: 1px dashed var(--border); border-radius: var(--r-sm, 6px); background: none; cursor: pointer; font-family: inherit; }
+.timer button.link { background: none; border: 0; font: inherit; font-size: var(--fs-small); cursor: pointer; }

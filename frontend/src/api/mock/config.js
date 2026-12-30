@@ -9,6 +9,9 @@ export const RULES = {
   minTimerMinutes: 10,
 };
 
+// A student with a timer is reminded this long before the AC turns off, and can add time.
+export const TIMER_WARN_MINUTES = 5;
+
 // Assumptions for the savings estimate shown to admins. Replace with metered data when available.
 export const ENERGY = {
   kwPerCooledRoom: 3.0,     // average cooling load of one classroom

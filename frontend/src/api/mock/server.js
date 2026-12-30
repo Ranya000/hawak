@@ -1,6 +1,6 @@
 // In-browser stand-in for the backend. It follows the same contract as the real API
 // (see docs/api.md) so the frontend does not change when the backend is ready.
-import { RULES } from './config.js';
+import { RULES, TIMER_WARN_MINUTES } from './config.js';
 import { BUILDINGS } from './building.js';
 import { parseRoomCode } from './rooms.js';
 import { currentLecture, nextLecture } from './schedule.js';
@@ -56,7 +56,7 @@ function roomView(room) {
     suggestions,
     canTurnOn: open && !lectureNow && room.ac === 'off',
     timer: timers.get(room.id) || null,
-    rules: { emptyOffMinutes: RULES.emptyOffMinutes, minTimerMinutes: RULES.minTimerMinutes },
+    rules: { emptyOffMinutes: RULES.emptyOffMinutes, minTimerMinutes: RULES.minTimerMinutes, timerWarnMinutes: TIMER_WARN_MINUTES },
   };
 }
 
@@ -118,6 +118,29 @@ export const mockApi = {
     respond(() => {
       timers.delete(findRoom(id).id);
       return { timer: null };
+    }),
+
+  // The student turns the AC off: their timer ended, or they left early.
+  // In a wing building the wing stays on if another of its rooms still needs it.
+  turnOff: (id, reason = 'left') =>
+    respond(() => {
+      const room = findRoom(id);
+      if (!['timer', 'left'].includes(reason)) throw new ApiError(422, 'invalid_reason');
+      if (room.ac !== 'on' || room.source !== 'student') throw new ApiError(409, 'not_started_by_student');
+      const members = unitRooms(room, rooms);
+      const people = members.reduce((n, m) => n + (m === room || m.noData ? 0 : m.estimated), 0);
+      if (people > 0 && reason === 'left') throw new ApiError(409, 'not_alone');
+      timers.delete(room.id);
+      room.estimated = 0;
+      const needed = members.some((m) => m !== room && (currentLecture(m, NOW) || ['lecture', 'precool', 'manual', 'student'].includes(m.source)));
+      const off = (m) => {
+        if (m.onSince) m.past = [...(m.past || []), { from: toMin(m.onSince), to: toMin(NOW), source: 'student' }];
+        addLog(m.id, { at: NOW, action: 'off', reason, status: 'confirmed', ...(m === room ? {} : { note: room.code }) });
+        Object.assign(m, { ac: 'off', source: null, onSince: null });
+      };
+      if (needed) Object.assign(room, { source: 'wing' });
+      else for (const m of members) if (m.ac === 'on' && (m === room || m.source === 'wing')) off(m);
+      return { ac: { state: room.ac, source: room.source } };
     }),
 
   logRedirect: (fromId, toId) =>

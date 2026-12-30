@@ -1,8 +1,9 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import Button from '../components/Button.jsx';
+import { DEMO } from './DemoPicker.jsx';
 
 const toMin = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -16,6 +17,20 @@ const PRESETS = [
   { key: '120', minutes: 120, label: 'timer.h2' },
   { key: 'custom', minutes: null, label: 'timer.custom' },
 ];
+
+// Minutes on the demo clock, which starts at view.now when the page opens and runs in real time.
+// The demo can jump ahead (`skip`) so the reminder and the turn-off can be shown without waiting.
+function useClock(start, running) {
+  const t0 = useRef(Date.now());
+  const [skip, setSkip] = useState(0);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!running) return undefined;
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+  return { now: toMin(start) + (Date.now() - t0.current) / 60000 + skip, jump: (mins) => setSkip((s) => s + mins) };
+}
 
 export default function StartedView({ view }) {
   const { t, fmt } = useLang();
@@ -34,6 +49,63 @@ export default function StartedView({ view }) {
   const [failed, setFailed] = useState(false);
 
   const presets = PRESETS.filter((p) => p.minutes === null || p.minutes <= max);
+
+  // Reminder before the timer ends, then the AC turns off.
+  const warn = view.rules.timerWarnMinutes;
+  const [off, setOff] = useState(null); // null | { reason, state }
+  const clock = useClock(view.now, Boolean(timer) && !off);
+  const left = timer ? toMin(timer.endsAt) - clock.now : null;
+  const warning = timer && !off && left > 0 && left <= warn;
+  const headroom = toMin(view.building.hours.close) - toMin(timer ? timer.endsAt : view.now);
+  const offStarted = useRef(false);
+
+  async function turnOff(reason) {
+    if (offStarted.current) return;
+    offStarted.current = true;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await api.turnOff(roomId, reason);
+      setTimer(null);
+      setOff({ reason, state: res.ac.state });
+    } catch {
+      offStarted.current = false;
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (timer && !off && left <= 0) turnOff('timer');
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Draw attention when the reminder appears: vibrate where the phone allows it, and bring it into view.
+  const warnRef = useRef(null);
+  useEffect(() => {
+    if (!warning) return;
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    warnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [warning]);
+
+  async function extend(extra) {
+    await apply(timer.minutes + extra);
+    setChoice('set');
+  }
+
+  if (off) {
+    const stillOn = off.state === 'on';
+    return (
+      <div className="center" role="status" aria-live="polite">
+        <span className={`center-badge ${stillOn ? 'tone-on' : 'tone-off'}`}><Icon name={stillOn ? 'snow' : 'power'} size={32} /></span>
+        <h1 className="center-title">{t(stillOn ? 'timer.offWingStays' : view.control === 'wing' ? 'timer.offTitleWing' : 'timer.offTitle')}</h1>
+        <p className="muted">{t('loc.room', { code: view.room.code })}</p>
+        <p className="muted">{t(off.reason === 'timer' ? 'timer.offByTimer' : 'timer.offByLeave')}</p>
+        {!stillOn && off.reason === 'timer' && <p className="muted small">{t('timer.offAgain')}</p>}
+        {!stillOn && off.reason === 'timer' && <Button variant="secondary" onClick={() => window.location.reload()}>{t('timer.turnOnAgain')}</Button>}
+      </div>
+    );
+  }
 
   async function apply(minutes) {
     setBusy(true);
@@ -113,10 +185,38 @@ export default function StartedView({ view }) {
             </form>
           )}
 
-          {timer && (
-            <p className="timer-set">
-              <Icon name="timer" size={18} /> {t('timer.set', { time: fmt.time(timer.endsAt) })}
-            </p>
+          {timer && !warning && (
+            <>
+              <p className="timer-set">
+                <Icon name="timer" size={18} /> {t('timer.set', { time: fmt.time(timer.endsAt) })}
+              </p>
+              <p className="muted small">{t('timer.remindNote', { mins: t('minutes', { n: warn }) })}</p>
+            </>
+          )}
+
+          {warning && (
+            <div className="timer-warn" role="alert" ref={warnRef}>
+              <p className="timer-warn-title"><Icon name="timer" size={20} /> {t('timer.warnTitle', { mins: t('minutes', { n: Math.max(1, Math.ceil(left)) }), time: fmt.time(timer.endsAt) })}</p>
+              <p className="small">{t('timer.warnAsk')}</p>
+              <div className="chips">
+                {[30, 60].filter((m) => m <= headroom).map((m) => (
+                  <button key={m} type="button" className="chip" disabled={busy} onClick={() => extend(m)}>
+                    {t(m === 30 ? 'timer.add30' : 'timer.add60')}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t('timer.offNow')}</button>
+            </div>
+          )}
+
+          {timer && !warning && (
+            <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t('timer.leaving')}</button>
+          )}
+
+          {DEMO && timer && (
+            <button type="button" className="link demo-skip" onClick={() => clock.jump(warning ? left : left - warn)}>
+              {t(warning ? 'timer.demoSkipOff' : 'timer.demoSkipWarn', { mins: warn })}
+            </button>
           )}
           {failed && <p className="field-error">{t('errors.generic')}</p>}
           <p className="muted small">{t('timer.cancelledNote')}</p>

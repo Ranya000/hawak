@@ -11,6 +11,7 @@ Room ids are `<building>-<room code>`, e.g. `6-2A03`. Times are `HH:MM`.
 | GET | `/commands/:commandId` | `pending`, `confirmed` or `failed` |
 | PUT | `/rooms/:id/timer` | `{ minutes }`; only when the student is alone |
 | DELETE | `/rooms/:id/timer` | Remove the timer |
+| POST | `/rooms/:id/ac/off` | `{ reason: "timer" \| "left" }`; the student turns off a room they turned on (timer ended, or they left). In a wing building the wing turns off unless another room needs it. Returns `{ ac }` |
 | POST | `/rooms/:id/redirect` | `{ to }`; a student went to a suggested room (for reports) |
 | POST | `/rooms/:id/reports` | `{ type, note }`; problem report |
 
@@ -29,6 +30,7 @@ Room ids are `<building>-<room code>`, e.g. `6-2A03`. Times are `HH:MM`.
   ],
   "canTurnOn": true,
   "timer": null,
+  // rules.timerWarnMinutes: the page reminds the student this long before the timer ends and offers more time
   "rules": { "emptyOffMinutes": 10, "minTimerMinutes": 10 }
 }
 ```

@@ -31,6 +31,7 @@ const httpApi = {
   getCommand: (cid) => http('GET', `/commands/${cid}`),
   setTimer: (id, minutes) => http('PUT', `/rooms/${id}/timer`, { minutes }),
   cancelTimer: (id) => http('DELETE', `/rooms/${id}/timer`),
+  turnOff: (id, reason) => http('POST', `/rooms/${id}/ac/off`, { reason }),
   logRedirect: (fromId, toId) => http('POST', `/rooms/${fromId}/redirect`, { to: toId }),
   report: (id, payload) => http('POST', `/rooms/${id}/reports`, payload),
 };
