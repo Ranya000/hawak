@@ -14,6 +14,17 @@ import {
 
 export { ApiError };
 
+// Every student who scans the code can set their own timer, whether or not others are there.
+// A timer counts its student as one person until it ends or they leave, so students on mobile data
+// (whom Wi-Fi cannot see) are counted too: people = the larger of the Wi-Fi estimate and the timers.
+const roomTimers = (room) => timers.get(room.id) || [];
+function syncScans(room) {
+  if (room.wifi === undefined) room.wifi = room.estimated; // keep the Wi-Fi count apart before timers are added
+  room.scans = roomTimers(room).length;
+  room.estimated = Math.max(room.wifi, room.scans);
+}
+const unitPeople = (members) => members.reduce((n, m) => n + (m.noData ? 0 : m.estimated), 0);
+
 export const isOpen = (b) => toMin(b.open) <= toMin(NOW) && toMin(NOW) < toMin(b.close);
 
 function roomView(room) {
@@ -40,13 +51,13 @@ function roomView(room) {
     // In a wing building the AC is one unit for the whole wing.
     control,
     unit: control === 'wing'
-      ? { rooms: members.length, codes: members.map((m) => m.code), people: members.reduce((n, m) => n + (m.noData ? 0 : m.estimated), 0),
+      ? { rooms: members.length, codes: members.map((m) => m.code), people: unitPeople(members),
           reason: room.ac === 'on' ? unitReason(members, currentLecture, NOW) : null }
       : null,
     now: NOW,
     building: { open, hours: { open: building.open, close: building.close } },
     ac: { state: room.ac, source: room.source },
-    occupancy: { estimated: room.estimated },
+    occupancy: { estimated: room.estimated, wifi: room.wifi ?? room.estimated, scans: roomTimers(room).length },
     lecture: {
       current: lectureNow,
       next: next ? { start: next.start, end: next.end, minutesUntil: next.minutesUntil } : null,
@@ -55,7 +66,9 @@ function roomView(room) {
     },
     suggestions,
     canTurnOn: open && !lectureNow && room.ac === 'off',
-    timer: timers.get(room.id) || null,
+    // A student in a room that is already on can still be counted and set a timer.
+    canJoin: open && !lectureNow && room.ac === 'on',
+    timers: { count: roomTimers(room).length, lastEndsAt: roomTimers(room).map((x) => x.endsAt).sort().pop() || null },
     rules: { emptyOffMinutes: RULES.emptyOffMinutes, minTimerMinutes: RULES.minTimerMinutes, timerWarnMinutes: TIMER_WARN_MINUTES },
   };
 }
@@ -87,7 +100,9 @@ export const mockApi = {
         room.ac = 'on';
         room.source = 'student';
         room.onSince = NOW;
-        room.estimated = Math.max(1, room.estimated);
+        if (room.wifi === undefined) room.wifi = room.estimated;
+        room.wifi = Math.max(1, room.wifi);
+        syncScans(room);
       }, CONFIRM_DELAY_MS);
       return { command: { ...command } };
     }),
@@ -99,7 +114,8 @@ export const mockApi = {
       return { command: { ...c } };
     }),
 
-  setTimer: (id, minutes) =>
+  // Add a timer for this student, or change theirs (timerId).
+  setTimer: (id, minutes, timerId) =>
     respond(() => {
       const room = findRoom(id);
       const close = toMin(BUILDINGS[room.building].close);
@@ -107,40 +123,48 @@ export const mockApi = {
       if (!Number.isInteger(minutes) || minutes < RULES.minTimerMinutes || minutes > max) {
         throw new ApiError(422, 'invalid_minutes');
       }
-      const people = unitRooms(room, rooms).reduce((n, m) => n + (m.noData ? 0 : m.estimated), 0);
-      if (people > 1) throw new ApiError(409, 'not_alone');
-      const timer = { minutes, endsAt: toHHMM(toMin(NOW) + minutes) };
-      timers.set(id, timer);
+      if (room.ac !== 'on') throw new ApiError(409, 'ac_off');
+      const list = roomTimers(room);
+      const timer = { id: timerId || nextId('t'), minutes, endsAt: toHHMM(toMin(NOW) + minutes) };
+      const i = list.findIndex((x) => x.id === timerId);
+      if (timerId && i < 0) throw new ApiError(404, 'timer_not_found');
+      timers.set(room.id, i < 0 ? [...list, timer] : list.map((x, k) => (k === i ? timer : x)));
+      syncScans(room);
       return { timer };
     }),
 
-  cancelTimer: (id) =>
+  cancelTimer: (id, timerId) =>
     respond(() => {
-      timers.delete(findRoom(id).id);
+      const room = findRoom(id);
+      timers.set(room.id, roomTimers(room).filter((x) => x.id !== timerId));
+      syncScans(room);
       return { timer: null };
     }),
 
-  // The student turns the AC off: their timer ended, or they left early.
-  // In a wing building the wing stays on if another of its rooms still needs it.
-  turnOff: (id, reason = 'left') =>
+  // The student's timer ended, or they left. Their timer is removed; the AC (or the wing) turns off
+  // only if nobody else is counted there and nothing else needs it. `stays` says why it stays on.
+  turnOff: (id, reason = 'left', timerId) =>
     respond(() => {
       const room = findRoom(id);
       if (!['timer', 'left'].includes(reason)) throw new ApiError(422, 'invalid_reason');
-      if (room.ac !== 'on' || room.source !== 'student') throw new ApiError(409, 'not_started_by_student');
+      const mine = roomTimers(room).some((x) => x.id === timerId);
+      if (!mine && !(room.ac === 'on' && room.source === 'student')) throw new ApiError(409, 'not_started_by_student');
+      timers.set(room.id, roomTimers(room).filter((x) => x.id !== timerId));
+      if ((room.wifi ?? room.estimated) <= 1 && room.source === 'student') room.wifi = 0; // the student who turned it on has left
+      syncScans(room);
       const members = unitRooms(room, rooms);
-      const people = members.reduce((n, m) => n + (m === room || m.noData ? 0 : m.estimated), 0);
-      if (people > 0 && reason === 'left') throw new ApiError(409, 'not_alone');
-      timers.delete(room.id);
-      room.estimated = 0;
-      const needed = members.some((m) => m !== room && (currentLecture(m, NOW) || ['lecture', 'precool', 'manual', 'student'].includes(m.source)));
-      const off = (m) => {
-        if (m.onSince) m.past = [...(m.past || []), { from: toMin(m.onSince), to: toMin(NOW), source: 'student' }];
-        addLog(m.id, { at: NOW, action: 'off', reason, status: 'confirmed', ...(m === room ? {} : { note: room.code }) });
-        Object.assign(m, { ac: 'off', source: null, onSince: null });
-      };
-      if (needed) Object.assign(room, { source: 'wing' });
-      else for (const m of members) if (m.ac === 'on' && (m === room || m.source === 'wing')) off(m);
-      return { ac: { state: room.ac, source: room.source } };
+      const scheduled = members.some((m) => currentLecture(m, NOW) || ['lecture', 'precool', 'manual'].includes(m.source));
+      const others = unitPeople(members) > 0;
+      const stays = room.ac !== 'on' ? null : scheduled ? 'schedule' : others ? 'others' : null;
+      if (room.ac === 'on' && !stays) {
+        for (const m of members) {
+          if (m.ac !== 'on') continue;
+          if (m.onSince) m.past = [...(m.past || []), { from: toMin(m.onSince), to: toMin(NOW), source: 'student' }];
+          addLog(m.id, { at: NOW, action: 'off', reason, status: 'confirmed', ...(m === room ? {} : { note: room.code }) });
+          Object.assign(m, { ac: 'off', source: null, onSince: null });
+        }
+      }
+      return { ac: { state: room.ac, source: room.source }, stays };
     }),
 
   logRedirect: (fromId, toId) =>

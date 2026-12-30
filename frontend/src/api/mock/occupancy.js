@@ -64,7 +64,8 @@ export function applyOccupancy(rooms, data, now, addLog) {
     if (!x) continue;
     room.noData = room.noData || x.noData;
     if (x.noData) continue;
-    room.estimated = x.estimated;
+    room.wifi = x.estimated;
+    room.estimated = Math.max(x.estimated, room.scans || 0); // students on mobile data are counted by their timers
     room.devices = x.devices;
     room.modelEmpty = x.empty;
     room.emptyFor = x.empty ? x.emptyFor : 0;
@@ -77,7 +78,7 @@ export function applyOccupancy(rooms, data, now, addLog) {
     const members = unitRooms(room, rooms);
     const starter = members.find((m) => m.source === 'student' && m.onSince);
     if (!starter || starter.ac !== 'on') continue;
-    const blocked = members.some((m) => m.noData || !m.modelEmpty || m.override || currentLecture(m, now) || m.source === 'precool' || m.source === 'lecture');
+    const blocked = members.some((m) => m.noData || !m.modelEmpty || m.scans > 0 || m.override || currentLecture(m, now) || m.source === 'precool' || m.source === 'lecture');
     if (blocked) continue;
     const emptyFor = Math.min(...members.map((m) => m.emptyFor));
     if (emptyFor < RULES.emptyOffMinutes) continue;
@@ -93,7 +94,7 @@ export function applyOccupancy(rooms, data, now, addLog) {
 // How long a whole unit (a room, or a wing) has been empty, as the model sees it. null if anyone is there.
 export function unitEmptyFor(room, rooms) {
   const members = unitRooms(room, rooms);
-  if (members.some((m) => m.noData || !(m.modelEmpty ?? m.estimated === 0))) return null;
+  if (members.some((m) => m.noData || m.scans > 0 || !(m.modelEmpty ?? m.estimated === 0))) return null;
   return Math.min(...members.map((m) => m.emptyFor || 0));
 }
 

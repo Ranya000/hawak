@@ -28,7 +28,7 @@ export default function RoomPage() {
   const { roomId } = useParams();
   const { t, fmt } = useLang();
   const { status, data, error, reload } = useRoom(roomId);
-  const [phase, setPhase] = useState('view'); // view | starting | started | failed | goto
+  const [phase, setPhase] = useState('view'); // view | starting | started | joined | failed | goto
   const [selected, setSelected] = useState(null);
   const [actionError, setActionError] = useState(null);
   const pollRef = useRef(null);
@@ -105,6 +105,7 @@ export default function RoomPage() {
     );
   }
   if (phase === 'started') return <Shell footer={footer}><StartedView view={v} /></Shell>;
+  if (phase === 'joined') return <Shell footer={footer}><StartedView view={v} joined /></Shell>;
   if (phase === 'goto' && target) {
     return <Shell><GoToView target={target} onBack={() => setPhase('view')} /></Shell>;
   }
@@ -128,7 +129,7 @@ export default function RoomPage() {
         detail={v.ac.state === 'on' ? t('status.precoolOn', { mins: next.minutesUntil }) : t('status.precool', { mins: next.minutesUntil, time: fmt.time(v.lecture.precoolAt) })}
       />
     ),
-    acOn: <Status tone="on" title={t('status.on')} detail={[t('status.onCount', { n: v.occupancy.estimated, cap: v.room.capacity }), wing && v.ac.source === 'wing' && v.unit.reason ? t(`wing.cooledBy.${v.unit.reason.kind}`, { code: v.unit.reason.code }) : null].filter(Boolean).join(' · ')} />,
+    acOn: <Status tone="on" title={t('status.on')} detail={[t('status.onCount', { n: v.occupancy.estimated, cap: v.room.capacity }), v.occupancy.scans > 0 ? t('status.byScan', { n: v.occupancy.scans }) : null, wing && v.ac.source === 'wing' && v.unit.reason ? t(`wing.cooledBy.${v.unit.reason.kind}`, { code: v.unit.reason.code }) : null].filter(Boolean).join(' · ')} />,
     emptySuggest: <Status tone="off" title={t('status.off')} detail={t('status.offEmpty')} />,
     emptyAlone: <Status tone="off" title={t('status.off')} detail={t('status.offNoSuggestions')} />,
   }[screen];
@@ -164,6 +165,12 @@ export default function RoomPage() {
           <Button icon="power" onClick={turnOn}>{t(wing ? 'wing.turnOn' : 'actions.turnOn')}</Button>
         )}
         {['emptySuggest', 'emptyAlone'].includes(screen) && v.canTurnOn && wingNote}
+        {screen === 'acOn' && v.canJoin && (
+          <>
+            <Button variant="secondary" icon="timer" onClick={() => setPhase('joined')}>{t('actions.join')}</Button>
+            <p className="note-under">{t('actions.joinNote')}</p>
+          </>
+        )}
         {screen === 'lectureSoon' && v.canTurnOn && (
           <>
             <Button variant={showList ? 'secondary' : 'primary'} icon="power" onClick={turnOn}>{t('actions.turnOnNow')}</Button>

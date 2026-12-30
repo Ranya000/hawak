@@ -29,9 +29,9 @@ const httpApi = {
   getRoom: (id) => http('GET', `/rooms/${id}`),
   turnOn: (id) => http('POST', `/rooms/${id}/ac/on`),
   getCommand: (cid) => http('GET', `/commands/${cid}`),
-  setTimer: (id, minutes) => http('PUT', `/rooms/${id}/timer`, { minutes }),
-  cancelTimer: (id) => http('DELETE', `/rooms/${id}/timer`),
-  turnOff: (id, reason) => http('POST', `/rooms/${id}/ac/off`, { reason }),
+  setTimer: (id, minutes, timerId) => http('PUT', `/rooms/${id}/timer`, { minutes, timerId }),
+  cancelTimer: (id, timerId) => http('DELETE', `/rooms/${id}/timer/${timerId}`),
+  turnOff: (id, reason, timerId) => http('POST', `/rooms/${id}/ac/off`, { reason, timerId }),
   logRedirect: (fromId, toId) => http('POST', `/rooms/${fromId}/redirect`, { to: toId }),
   report: (id, payload) => http('POST', `/rooms/${id}/reports`, payload),
 };

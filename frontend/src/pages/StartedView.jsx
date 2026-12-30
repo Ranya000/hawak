@@ -32,19 +32,20 @@ function useClock(start, running) {
   return { now: toMin(start) + (Date.now() - t0.current) / 60000 + skip, jump: (mins) => setSkip((s) => s + mins) };
 }
 
-export default function StartedView({ view }) {
+// After a student turns the AC on (or, with `joined`, scans a room that is already on), they can set
+// their own timer. It counts them in the room, and the AC does not turn off before it ends.
+export default function StartedView({ view, joined = false }) {
   const { t, fmt } = useLang();
   const inputId = useId();
   const helpId = useId();
   const roomId = view.room.id;
   const min = view.rules.minTimerMinutes;
   const max = toMin(view.building.hours.close) - toMin(view.now);
-  const alone = (view.unit ? view.unit.people : view.occupancy.estimated) <= 1;
 
-  const [choice, setChoice] = useState(view.timer ? 'set' : 'none');
+  const [choice, setChoice] = useState(null);
   const [custom, setCustom] = useState('');
   const [fieldError, setFieldError] = useState(null);
-  const [timer, setTimer] = useState(view.timer);
+  const [timer, setTimer] = useState(null); // this student's own timer
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -65,9 +66,9 @@ export default function StartedView({ view }) {
     setBusy(true);
     setFailed(false);
     try {
-      const res = await api.turnOff(roomId, reason);
+      const res = await api.turnOff(roomId, reason, timer?.id);
       setTimer(null);
-      setOff({ reason, state: res.ac.state });
+      setOff({ reason, state: res.ac.state, stays: res.stays });
     } catch {
       offStarted.current = false;
       setFailed(true);
@@ -95,12 +96,14 @@ export default function StartedView({ view }) {
 
   if (off) {
     const stillOn = off.state === 'on';
+    const wing = view.control === 'wing';
     return (
       <div className="center" role="status" aria-live="polite">
         <span className={`center-badge ${stillOn ? 'tone-on' : 'tone-off'}`}><Icon name={stillOn ? 'snow' : 'power'} size={32} /></span>
-        <h1 className="center-title">{t(stillOn ? 'timer.offWingStays' : view.control === 'wing' ? 'timer.offTitleWing' : 'timer.offTitle')}</h1>
+        <h1 className="center-title">{t(stillOn ? 'timer.staysTitle' : wing ? 'timer.offTitleWing' : 'timer.offTitle')}</h1>
         <p className="muted">{t('loc.room', { code: view.room.code })}</p>
         <p className="muted">{t(off.reason === 'timer' ? 'timer.offByTimer' : 'timer.offByLeave')}</p>
+        {stillOn && <p className="muted small">{t(off.stays === 'schedule' ? 'timer.staysSchedule' : wing ? 'timer.staysOthersWing' : 'timer.staysOthers')}</p>}
         {!stillOn && off.reason === 'timer' && <p className="muted small">{t('timer.offAgain')}</p>}
         {!stillOn && off.reason === 'timer' && <Button variant="secondary" onClick={() => window.location.reload()}>{t('timer.turnOnAgain')}</Button>}
       </div>
@@ -111,7 +114,9 @@ export default function StartedView({ view }) {
     setBusy(true);
     setFailed(false);
     try {
-      const res = minutes === null ? await api.cancelTimer(roomId) : await api.setTimer(roomId, minutes);
+      const res = minutes === null
+        ? (timer ? await api.cancelTimer(roomId, timer.id) : { timer: null })
+        : await api.setTimer(roomId, minutes, timer?.id);
       setTimer(res.timer);
     } catch {
       setFailed(true);
@@ -140,14 +145,16 @@ export default function StartedView({ view }) {
   return (
     <div className="center" role="status" aria-live="polite">
       <span className="center-badge tone-on"><Icon name="check" size={32} /></span>
-      <h1 className="center-title">{t(view.control === 'wing' ? 'started.titleWing' : 'started.title')}</h1>
+      <h1 className="center-title">{t(joined ? 'started.joinedTitle' : view.control === 'wing' ? 'started.titleWing' : 'started.title')}</h1>
       <p className="muted">{t('loc.room', { code: view.room.code })}</p>
-      <p className="pill-note">{t(view.control === 'wing' ? 'started.autoOffWing' : 'started.autoOff', { mins: t('minutes', { n: view.rules.emptyOffMinutes }) })}</p>
-      {view.control === 'wing' && <p className="muted small">{t('wing.startedRooms', { codes: view.unit.codes.join('، ') })}</p>}
+      {joined
+        ? <p className="pill-note">{t('started.joinedNote')}</p>
+        : <p className="pill-note">{t(view.control === 'wing' ? 'started.autoOffWing' : 'started.autoOff', { mins: t('minutes', { n: view.rules.emptyOffMinutes }) })}</p>}
+      {view.control === 'wing' && !joined && <p className="muted small">{t('wing.startedRooms', { codes: view.unit.codes.join('، ') })}</p>}
 
-      {alone ? (
+      {(
         <section className="timer" aria-labelledby={`${inputId}-t`}>
-          <h2 id={`${inputId}-t`} className="section-title">{t('timer.title')}</h2>
+          <h2 id={`${inputId}-t`} className="section-title">{t(joined ? 'timer.titleJoined' : 'timer.title')}</h2>
           <div className="chips" role="group" aria-label={t('timer.title')}>
             {presets.map((p) => (
               <button
@@ -188,7 +195,7 @@ export default function StartedView({ view }) {
           {timer && !warning && (
             <>
               <p className="timer-set">
-                <Icon name="timer" size={18} /> {t('timer.set', { time: fmt.time(timer.endsAt) })}
+                <Icon name="timer" size={18} /> {t(joined ? 'timer.setJoined' : 'timer.set', { time: fmt.time(timer.endsAt) })}
               </p>
               <p className="muted small">{t('timer.remindNote', { mins: t('minutes', { n: warn }) })}</p>
             </>
@@ -196,7 +203,7 @@ export default function StartedView({ view }) {
 
           {warning && (
             <div className="timer-warn" role="alert" ref={warnRef}>
-              <p className="timer-warn-title"><Icon name="timer" size={20} /> {t('timer.warnTitle', { mins: t('minutes', { n: Math.max(1, Math.ceil(left)) }), time: fmt.time(timer.endsAt) })}</p>
+              <p className="timer-warn-title"><Icon name="timer" size={20} /> {t(joined ? 'timer.warnTitleJoined' : 'timer.warnTitle', { mins: t('minutes', { n: Math.max(1, Math.ceil(left)) }), time: fmt.time(timer.endsAt) })}</p>
               <p className="small">{t('timer.warnAsk')}</p>
               <div className="chips">
                 {[30, 60].filter((m) => m <= headroom).map((m) => (
@@ -205,12 +212,12 @@ export default function StartedView({ view }) {
                   </button>
                 ))}
               </div>
-              <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t('timer.offNow')}</button>
+              <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.offNowJoined' : 'timer.offNow')}</button>
             </div>
           )}
 
-          {timer && !warning && (
-            <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t('timer.leaving')}</button>
+          {(timer || !joined) && !warning && (
+            <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.leavingJoined' : 'timer.leaving')}</button>
           )}
 
           {DEMO && timer && (
@@ -219,10 +226,8 @@ export default function StartedView({ view }) {
             </button>
           )}
           {failed && <p className="field-error">{t('errors.generic')}</p>}
-          <p className="muted small">{t('timer.cancelledNote')}</p>
+          <p className="muted small">{t(view.control === 'wing' ? 'timer.everyoneNoteWing' : 'timer.everyoneNote')}</p>
         </section>
-      ) : (
-        <p className="muted small">{t(view.control === 'wing' ? 'timer.notAloneWing' : 'timer.notAlone')}</p>
       )}
     </div>
   );

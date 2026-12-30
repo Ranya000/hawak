@@ -9,9 +9,9 @@ Room ids are `<building>-<room code>`, e.g. `6-2A03`. Times are `HH:MM`.
 | GET | `/rooms/:id` | Room state, lecture info and suggestions |
 | POST | `/rooms/:id/ac/on` | Ask to turn the AC on; returns a pending command |
 | GET | `/commands/:commandId` | `pending`, `confirmed` or `failed` |
-| PUT | `/rooms/:id/timer` | `{ minutes }`; only when the student is alone |
-| DELETE | `/rooms/:id/timer` | Remove the timer |
-| POST | `/rooms/:id/ac/off` | `{ reason: "timer" \| "left" }`; the student turns off a room they turned on (timer ended, or they left). In a wing building the wing turns off unless another room needs it. Returns `{ ac }` |
+| PUT | `/rooms/:id/timer` | `{ minutes, timerId? }`; adds a timer for this student (any student in a room whose AC is on), or changes theirs. Returns `{ timer: { id, minutes, endsAt } }` |
+| DELETE | `/rooms/:id/timer/:timerId` | Remove this student's timer |
+| POST | `/rooms/:id/ac/off` | `{ reason: "timer" \| "left", timerId }`; this student's timer ended or they left. Their timer is removed; the AC (or wing) turns off only if nobody else is counted and nothing is scheduled. Returns `{ ac, stays: null \| "others" \| "schedule" }` |
 | POST | `/rooms/:id/redirect` | `{ to }`; a student went to a suggested room (for reports) |
 | POST | `/rooms/:id/reports` | `{ type, note }`; problem report |
 
@@ -70,6 +70,9 @@ Students never sign in. Every `/admin/*` call needs `Authorization: Bearer <toke
 - `GET /admin/buildings/:b/report` → today from opening time to now: `totals` (`acMinutes`, `baselineMinutes`, `saved`, `qrRooms`), `hourly` (`hour`, `cooled`, `people`), `busiestHour`, `unused` (room codes with no AC and nobody seen), `rooms` (minutes by `lecture` / `student` (QR) / `manual`, `peak`, `lectures`).
 - `GET /admin/settings` → `rules`, `energy`, `caution` (`cautious` | `balanced` | `saving`), `limits`, `levels` (saving and wrong turn-offs per caution level, from `GET /api/model`).
 - `PUT /admin/settings` `{ rules?, energy?, caution? }` → `{ ok }`; a value outside `limits` → `422 invalid_setting:<field>`. `DELETE /admin/settings` restores the defaults.
+
+## Counting students on mobile data
+Wi-Fi only sees phones connected to the university network. Every student who scans the code can set their own timer, and each running timer counts its student as one person until it ends or they leave. A room's count is the larger of the Wi-Fi estimate and its running timers (`occupancy: { estimated, wifi, scans }`), and the AC, or a wing, does not turn off automatically while any timer runs. `canJoin` is true when the AC is already on, so a student can be counted and set a timer.
 
 ## Buildings controlled by wing
 `buildings[id].control` is `room` (one AC unit per classroom, building 6) or `wing` (one central unit per wing, building 7: 2 floors × 4 wings × 4 rooms).
