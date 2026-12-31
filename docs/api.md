@@ -72,7 +72,9 @@ Students never sign in. Every `/admin/*` call needs `Authorization: Bearer <toke
 - `PUT /admin/settings` `{ rules?, energy?, caution? }` → `{ ok }`; a value outside `limits` → `422 invalid_setting:<field>`. `DELETE /admin/settings` restores the defaults.
 
 ## Counting students on mobile data
-Wi-Fi only sees phones connected to the university network. Every student who scans the code can set their own timer, and each running timer counts its student as one person until it ends or they leave. A room's count is the larger of the Wi-Fi estimate and its running timers (`occupancy: { estimated, wifi, scans }`), and the AC, or a wing, does not turn off automatically while any timer runs. `canJoin` is true when the AC is already on, so a student can be counted and set a timer.
+Wi-Fi only sees phones connected to the university network. Every student who scans the code can set their own timer. The server records, from the address the request came from, whether it came through the university network (`network: "campus"`) or not (`"mobile"`): only the network is checked, never the device (`backend/hawak_ai/presence.py`; the university's address ranges are configuration, `HAWAK_CAMPUS_NETWORKS`). A room's count is the Wi-Fi estimate plus its running timers from mobile data, so a student on the university Wi-Fi is not counted twice (`occupancy: { estimated, wifi, scans, mobileScans }`). The AC, or a wing, does not turn off automatically while any timer runs. `canJoin` is true when the AC is already on, so a student can be counted and set a timer. `GET /api/network` on the AI service answers `{ network }` for the caller.
+
+The online demo has no server, so it assumes mobile data; add `?net=campus` to a room link to try the university network.
 
 ## Buildings controlled by wing
 `buildings[id].control` is `room` (one AC unit per classroom, building 6) or `wing` (one central unit per wing, building 7: 2 floors × 4 wings × 4 rooms).

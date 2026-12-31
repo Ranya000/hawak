@@ -34,7 +34,7 @@ function useClock(start, running) {
 
 // After a student turns the AC on (or, with `joined`, scans a room that is already on), they can set
 // their own timer. It counts them in the room, and the AC does not turn off before it ends.
-export default function StartedView({ view, joined = false }) {
+export default function StartedView({ view, joined = false, onTurnOnAgain }) {
   const { t, fmt } = useLang();
   const inputId = useId();
   const helpId = useId();
@@ -119,7 +119,7 @@ export default function StartedView({ view, joined = false }) {
         <p className="muted">{t(off.reason === 'timer' ? 'timer.offByTimer' : 'timer.offByLeave')}</p>
         {stillOn && <p className="muted small">{t(off.stays === 'schedule' ? 'timer.staysSchedule' : wing ? 'timer.staysOthersWing' : 'timer.staysOthers')}</p>}
         {!stillOn && off.reason === 'timer' && <p className="muted small">{t('timer.offAgain')}</p>}
-        {!stillOn && off.reason === 'timer' && <Button variant="secondary" onClick={() => window.location.reload()}>{t('timer.turnOnAgain')}</Button>}
+        {!stillOn && off.reason === 'timer' && <Button variant="secondary" icon="power" onClick={onTurnOnAgain}>{t('timer.turnOnAgain')}</Button>}
       </div>
     );
   }
@@ -212,6 +212,7 @@ export default function StartedView({ view, joined = false }) {
                 <Icon name="timer" size={18} /> {t(joined ? 'timer.setJoined' : 'timer.set', { time: fmt.time(timer.endsAt) })}
               </p>
               <p className="muted small">{t('timer.remindNote', { mins: t('minutes', { n: warn }) })}</p>
+              <p className="muted small">{t(timer.network === 'campus' ? 'timer.countedCampus' : 'timer.countedMobile')}</p>
             </div>
           )}
 

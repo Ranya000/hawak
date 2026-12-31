@@ -65,7 +65,7 @@ export function applyOccupancy(rooms, data, now, addLog) {
     room.noData = room.noData || x.noData;
     if (x.noData) continue;
     room.wifi = x.estimated;
-    room.estimated = Math.max(x.estimated, room.scans || 0); // students on mobile data are counted by their timers
+    room.estimated = x.estimated + (room.mobileScans || 0); // students on mobile data are counted by their timers
     room.devices = x.devices;
     room.modelEmpty = x.empty;
     room.emptyFor = x.empty ? x.emptyFor : 0;

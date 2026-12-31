@@ -99,6 +99,8 @@ export default {
     warnTitleJoined: ({ mins, time }) => `Your timer ends in ${mins} (at ${time}); the AC may turn off if nobody else is here`,
     offNowJoined: 'No, end my timer now',
     leavingJoined: 'I left the room: end my timer',
+    countedCampus: 'Your phone is on the university Wi-Fi, so you are already counted; the timer keeps the AC on',
+    countedMobile: 'Your phone is on mobile data, so your timer is what counts you in the room',
     everyoneNote: 'Everyone in the room can set their own timer; the AC does not turn off before every timer ends',
     everyoneNoteWing: 'Everyone in the wing can set their own timer; the wing\'s AC does not turn off before every timer ends',
     staysTitle: 'The AC is still on',

@@ -10,6 +10,9 @@ export const NOW = /^\d{2}:\d{2}$/.test(params.get('now') || '') ? params.get('n
 export const FAIL_COMMANDS = params.get('fail') === '1';
 export const OFFLINE = params.get('offline') === '1';
 export const CONFIRM_DELAY_MS = 1600;
+// The real server tells from the request's address whether a phone is on the university network
+// (backend/hawak_ai/presence.py). The browser cannot, so the demo assumes mobile data unless ?net=campus.
+export const NETWORK = params.get('net') === 'campus' ? 'campus' : 'mobile';
 
 export const rooms = seedRooms().map((r) => ({ ...r, onSince: ON_SINCE[r.id] || null, emptyFor: 0, noData: false, override: null, past: [], ...SPECIAL[r.id] }));
 export const commands = new Map();

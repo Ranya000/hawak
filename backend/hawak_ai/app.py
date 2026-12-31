@@ -5,6 +5,7 @@ Run from the repository root:  uvicorn backend.hawak_ai.app:app --port 8000
 from __future__ import annotations
 
 import json
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -13,10 +14,11 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:          # simulator/ and model/ are imported as packages from the repo root
     sys.path.insert(0, str(ROOT))
 
-from fastapi import FastAPI, HTTPException, Query  # noqa: E402
+from fastapi import FastAPI, HTTPException, Query, Request  # noqa: E402
 
 from backend.hawak_ai.estimator import Estimator  # noqa: E402
 from backend.hawak_ai.feed import build_feed, hhmm, load_demo  # noqa: E402
+from backend.hawak_ai.presence import campus_networks, client_ip, network_of  # noqa: E402
 
 app = FastAPI(title="Hawak AI service", version="0.1.0")
 
@@ -135,3 +137,12 @@ def model_info():
                         "wrongTurnOffsPerRoomDay": r.get("wrong_turn_off_events_per_room_day")}
     return {"type": "RandomForest (count) + RandomForest (occupied)", "features": est.features,
             "emptyThreshold": est.threshold, "levels": levels, "testResults": results.get("hawak"), "data": "simulated"}
+
+
+@app.get("/api/network")
+def network(request: Request):
+    """Whether this request came through the university network (campus) or not (mobile).
+    The platform's server asks the same question when a student sets a timer."""
+    ip = client_ip(dict(request.headers), request.client.host if request.client else None,
+                   int(os.environ.get("HAWAK_TRUSTED_PROXIES", "0")))
+    return {"network": network_of(ip, campus_networks())}

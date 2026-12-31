@@ -104,8 +104,8 @@ export default function RoomPage() {
       </Shell>
     );
   }
-  if (phase === 'started') return <Shell footer={footer}><StartedView view={v} /></Shell>;
-  if (phase === 'joined') return <Shell footer={footer}><StartedView view={v} joined /></Shell>;
+  if (phase === 'started') return <Shell footer={footer}><StartedView key="started" view={v} onTurnOnAgain={turnOn} /></Shell>;
+  if (phase === 'joined') return <Shell footer={footer}><StartedView key="joined" view={v} joined onTurnOnAgain={turnOn} /></Shell>;
   if (phase === 'goto' && target) {
     return <Shell><GoToView target={target} onBack={() => setPhase('view')} /></Shell>;
   }

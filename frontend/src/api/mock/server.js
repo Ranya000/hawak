@@ -8,20 +8,22 @@ import { suggestRooms } from './suggest.js';
 import { toMin, toHHMM } from './time.js';
 import { controlOf, unitReason, unitRooms } from './units.js';
 import {
-  NOW, FAIL_COMMANDS, CONFIRM_DELAY_MS, rooms, commands, timers, alerts, decisions,
+  NOW, NETWORK, FAIL_COMMANDS, CONFIRM_DELAY_MS, rooms, commands, timers, alerts, decisions,
   ApiError, respond, findRoom, nextId, addLog,
 } from './state.js';
 
 export { ApiError };
 
 // Every student who scans the code can set their own timer, whether or not others are there.
-// A timer counts its student as one person until it ends or they leave, so students on mobile data
-// (whom Wi-Fi cannot see) are counted too: people = the larger of the Wi-Fi estimate and the timers.
+// A timer set from mobile data counts its student until it ends or they leave, because Wi-Fi cannot see
+// them; one set from the university network does not, because Wi-Fi already counts that phone.
+// people = Wi-Fi estimate + timers from mobile data (see backend/hawak_ai/presence.py).
 const roomTimers = (room) => timers.get(room.id) || [];
 function syncScans(room) {
   if (room.wifi === undefined) room.wifi = room.estimated; // keep the Wi-Fi count apart before timers are added
   room.scans = roomTimers(room).length;
-  room.estimated = Math.max(room.wifi, room.scans);
+  room.mobileScans = roomTimers(room).filter((x) => x.network === 'mobile').length;
+  room.estimated = room.wifi + room.mobileScans;
 }
 const unitPeople = (members) => members.reduce((n, m) => n + (m.noData ? 0 : m.estimated), 0);
 
@@ -57,7 +59,7 @@ function roomView(room) {
     now: NOW,
     building: { open, hours: { open: building.open, close: building.close } },
     ac: { state: room.ac, source: room.source },
-    occupancy: { estimated: room.estimated, wifi: room.wifi ?? room.estimated, scans: roomTimers(room).length },
+    occupancy: { estimated: room.estimated, wifi: room.wifi ?? room.estimated, scans: roomTimers(room).length, mobileScans: roomTimers(room).filter((x) => x.network === 'mobile').length },
     lecture: {
       current: lectureNow,
       next: next ? { start: next.start, end: next.end, minutesUntil: next.minutesUntil } : null,
@@ -100,8 +102,6 @@ export const mockApi = {
         room.ac = 'on';
         room.source = 'student';
         room.onSince = NOW;
-        if (room.wifi === undefined) room.wifi = room.estimated;
-        room.wifi = Math.max(1, room.wifi);
         syncScans(room);
       }, CONFIRM_DELAY_MS);
       return { command: { ...command } };
@@ -125,8 +125,8 @@ export const mockApi = {
       }
       if (room.ac !== 'on') throw new ApiError(409, 'ac_off');
       const list = roomTimers(room);
-      const timer = { id: timerId || nextId('t'), minutes, endsAt: toHHMM(toMin(NOW) + minutes) };
       const i = list.findIndex((x) => x.id === timerId);
+      const timer = { id: timerId || nextId('t'), minutes, endsAt: toHHMM(toMin(NOW) + minutes), network: i < 0 ? NETWORK : list[i].network };
       if (timerId && i < 0) throw new ApiError(404, 'timer_not_found');
       timers.set(room.id, i < 0 ? [...list, timer] : list.map((x, k) => (k === i ? timer : x)));
       syncScans(room);
@@ -150,7 +150,6 @@ export const mockApi = {
       const mine = roomTimers(room).some((x) => x.id === timerId);
       if (!mine && !(room.ac === 'on' && room.source === 'student')) throw new ApiError(409, 'not_started_by_student');
       timers.set(room.id, roomTimers(room).filter((x) => x.id !== timerId));
-      if ((room.wifi ?? room.estimated) <= 1 && room.source === 'student') room.wifi = 0; // the student who turned it on has left
       syncScans(room);
       const members = unitRooms(room, rooms);
       const scheduled = members.some((m) => currentLecture(m, NOW) || ['lecture', 'precool', 'manual'].includes(m.source));
