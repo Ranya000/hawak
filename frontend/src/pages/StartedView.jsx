@@ -193,12 +193,12 @@ export default function StartedView({ view, joined = false }) {
           )}
 
           {timer && !warning && (
-            <>
+            <div className="timer-card">
               <p className="timer-set">
                 <Icon name="timer" size={18} /> {t(joined ? 'timer.setJoined' : 'timer.set', { time: fmt.time(timer.endsAt) })}
               </p>
               <p className="muted small">{t('timer.remindNote', { mins: t('minutes', { n: warn }) })}</p>
-            </>
+            </div>
           )}
 
           {warning && (
@@ -212,12 +212,15 @@ export default function StartedView({ view, joined = false }) {
                   </button>
                 ))}
               </div>
-              <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.offNowJoined' : 'timer.offNow')}</button>
+              <Button variant="secondary" icon="power" busy={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.offNowJoined' : 'timer.offNow')}</Button>
             </div>
           )}
 
+          {failed && <p className="field-error">{t('errors.generic')}</p>}
+          <p className="muted small">{t(view.control === 'wing' ? 'timer.everyoneNoteWing' : 'timer.everyoneNote')}</p>
+
           {(timer || !joined) && !warning && (
-            <button type="button" className="link" disabled={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.leavingJoined' : 'timer.leaving')}</button>
+            <Button variant="secondary" icon="logout" busy={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.leavingJoined' : 'timer.leaving')}</Button>
           )}
 
           {DEMO && timer && (
@@ -225,8 +228,6 @@ export default function StartedView({ view, joined = false }) {
               {t(warning ? 'timer.demoSkipOff' : 'timer.demoSkipWarn', { mins: warn })}
             </button>
           )}
-          {failed && <p className="field-error">{t('errors.generic')}</p>}
-          <p className="muted small">{t(view.control === 'wing' ? 'timer.everyoneNoteWing' : 'timer.everyoneNote')}</p>
         </section>
       )}
     </div>
