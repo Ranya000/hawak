@@ -105,3 +105,8 @@ Separate service in `backend/`. The platform asks it for the estimate of every r
 `GET /api/model`: model type, features and its test results. `GET /api/health`.
 
 In the prototype the Wi-Fi readings are simulated from `shared/demo-building.json` (`backend/hawak_ai/feed.py`). In the university, that module is replaced by a reader of the Wi-Fi controller; the model and the API stay the same.
+
+## Shared-server rules
+- `POST /rooms/:id/ac/on` on a room that is already on confirms at once and changes nothing (the reason it is on, such as a lecture, stays).
+- `PUT /rooms/:id/timer` refuses a new timer with `409 room_full` when the room already has as many timers as seats.
+- Each phone remembers its own timer per room, so scanning again or reloading shows that timer instead of adding a second one.

@@ -12,8 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { mockApi } from '../frontend/src/api/mock/server.js';
 import { adminApi } from '../frontend/src/api/mock/admin.js';
 import { pagesApi } from '../frontend/src/api/mock/admin-pages.js';
-import { authApi, currentSession, setSessionStore } from '../frontend/src/api/mock/auth.js';
-import { rooms, resetState, runtime, ApiError, NOW } from '../frontend/src/api/mock/state.js';
+import { authApi, currentSession, setSessionStore, setTriesScope } from '../frontend/src/api/mock/auth.js';
+import { rooms, timers, resetState, runtime, ApiError, NOW } from '../frontend/src/api/mock/state.js';
+import { RULES } from '../frontend/src/api/mock/config.js';
 import { setAiLoader, staticPath, source as aiSource } from '../frontend/src/api/mock/occupancy.js';
 import { clientIp, networkOf, parseNetworks } from './network.js';
 import { startDevices } from './devices.js';
@@ -58,6 +59,35 @@ setSessionStore({
   removeItem: () => { const token = request.getStore()?.token; if (token) sessions.delete(token); },
 });
 
+setTriesScope(() => request.getStore()?.ip || '');
+
+// The demo moment stays at 09:35 for the rules, but the server still lets time pass for real,
+// so nothing stays on forever after the demo: a timer ends after its minutes, and a room a student
+// turned on with nobody counted and no timer turns off after it has been empty RULES.emptyOffMinutes.
+const timerEnds = new Map(); // timerId -> real end time (ms)
+const emptySince = new Map(); // roomId -> when it was first seen empty (ms)
+export async function sweep(now = Date.now()) {
+  for (const [roomId, list] of timers) {
+    for (const tm of list) {
+      if (!timerEnds.has(tm.id)) timerEnds.set(tm.id, now + tm.minutes * 60_000);
+      if (timerEnds.get(tm.id) <= now) {
+        timerEnds.delete(tm.id);
+        await mockApi.turnOff(roomId, 'timer', tm.id).catch(() => {});
+      }
+    }
+  }
+  for (const room of rooms) {
+    const idle = room.ac === 'on' && room.source === 'student' && !room.noData && room.estimated === 0 && !(timers.get(room.id) || []).length;
+    if (!idle) { emptySince.delete(room.id); continue; }
+    if (!emptySince.has(room.id)) emptySince.set(room.id, now);
+    if (now - emptySince.get(room.id) >= RULES.emptyOffMinutes * 60_000) {
+      emptySince.delete(room.id);
+      await mockApi.turnOff(room.id, 'empty').catch(() => {});
+    }
+  }
+}
+setInterval(() => { sweep().then(() => devices.sync()); }, 15_000).unref();
+
 const devices = startDevices({
   url: env.MQTT_URL,
   prefix: env.MQTT_PREFIX || 'hawak-demo',
@@ -72,11 +102,11 @@ const needSession = () => { if (!currentSession()) throw new ApiError(401, 'sign
 const routes = [
   ['GET', '/health', () => ({ ok: true, now: NOW, rooms: rooms.length, ai: aiSource.value, esp32: devices.status })],
   ['GET', '/network', (_p, _b, ctx) => ({ network: ctx.network })],
-  ['POST', '/demo/reset', () => { if (!DEMO_OVERRIDES) throw new ApiError(404, 'not_found'); resetState(); return { ok: true }; }],
+  ['POST', '/demo/reset', () => { if (!DEMO_OVERRIDES) throw new ApiError(404, 'not_found'); resetState(); timerEnds.clear(); emptySince.clear(); return { ok: true }; }],
 
   ['GET', '/rooms/:id', (p) => mockApi.getRoom(p.id)],
   ['POST', '/rooms/:id/ac/on', (p) => mockApi.turnOn(p.id)],
-  ['POST', '/rooms/:id/ac/off', (p, b) => mockApi.turnOff(p.id, b.reason, b.timerId)],
+  ['POST', '/rooms/:id/ac/off', (p, b) => mockApi.turnOff(p.id, b.reason === 'timer' ? 'timer' : 'left', b.timerId)],
   ['PUT', '/rooms/:id/timer', (p, b, ctx) => mockApi.setTimer(p.id, b.minutes, b.timerId, ctx.network)],
   ['DELETE', '/rooms/:id/timer/:timerId', (p) => mockApi.cancelTimer(p.id, p.timerId)],
   ['POST', '/rooms/:id/redirect', (p, b) => mockApi.logRedirect(p.id, b.to)],
@@ -140,7 +170,8 @@ const server = http.createServer(async (req, res) => {
   const auth = String(req.headers.authorization || '');
   let network = networkOf(clientIp(req.headers, req.socket.remoteAddress, TRUSTED_PROXIES), CAMPUS);
   if (DEMO_OVERRIDES && req.headers['x-demo-network'] === 'campus') network = 'campus';
-  const ctx = { token: auth.startsWith('Bearer ') ? auth.slice(7) : null, network, id: randomUUID() };
+  const ip = clientIp(req.headers, req.socket.remoteAddress, TRUSTED_PROXIES);
+  const ctx = { token: auth.startsWith('Bearer ') ? auth.slice(7) : null, network, ip, id: randomUUID() };
   await request.run(ctx, async () => {
     try {
       const body = ['POST', 'PUT', 'DELETE'].includes(req.method) ? await readBody(req) : {};

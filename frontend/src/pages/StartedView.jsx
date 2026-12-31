@@ -18,6 +18,17 @@ const PRESETS = [
   { key: 'custom', minutes: null, label: 'timer.custom' },
 ];
 
+// This phone remembers its own timer for each room, so opening the page again (or reloading it)
+// shows that timer instead of adding a second one, which would count the same student twice.
+const KEY = (roomId) => `hawak.timer.${roomId}`;
+const local = () => (typeof localStorage !== 'undefined' ? localStorage : null);
+export function savedTimer(roomId) {
+  try { return JSON.parse(local()?.getItem(KEY(roomId)) || 'null'); } catch { return null; }
+}
+function remember(roomId, timer) {
+  try { timer ? local()?.setItem(KEY(roomId), JSON.stringify(timer)) : local()?.removeItem(KEY(roomId)); } catch { /* private mode */ }
+}
+
 // Minutes on the demo clock, which starts at view.now when the page opens and runs in real time.
 // The demo can jump ahead (`skip`) so the reminder and the turn-off can be shown without waiting.
 function useClock(start, running) {
@@ -42,10 +53,11 @@ export default function StartedView({ view, joined = false, onTurnOnAgain }) {
   const min = view.rules.minTimerMinutes;
   const max = toMin(view.building.hours.close) - toMin(view.now);
 
-  const [choice, setChoice] = useState(null);
+  const [choice, setChoice] = useState(() => (savedTimer(roomId) ? 'set' : null));
   const [custom, setCustom] = useState('');
   const [fieldError, setFieldError] = useState(null);
-  const [timer, setTimer] = useState(null); // this student's own timer
+  const [timer, setTimerState] = useState(() => savedTimer(roomId)); // this student's own timer
+  const setTimer = (x) => { remember(roomId, x); setTimerState(x); };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -69,7 +81,14 @@ export default function StartedView({ view, joined = false, onTurnOnAgain }) {
       const res = await api.turnOff(roomId, reason, timer?.id);
       setTimer(null);
       setOff({ reason, state: res.ac.state, stays: res.stays });
-    } catch {
+    } catch (e) {
+      if (e.status === 409) {
+        // The timer had already ended on the server, or the AC was turned off meanwhile: show what is true now.
+        setTimer(null);
+        const room = await api.getRoom(roomId).catch(() => null);
+        setOff({ reason, state: room?.ac.state || 'off', stays: room?.ac.state === 'on' ? 'others' : null });
+        return;
+      }
       offStarted.current = false;
       setFailed(true);
     } finally {
@@ -128,12 +147,18 @@ export default function StartedView({ view, joined = false, onTurnOnAgain }) {
     setBusy(true);
     setFailed(false);
     try {
-      const res = minutes === null
-        ? (timer ? await api.cancelTimer(roomId, timer.id) : { timer: null })
-        : await api.setTimer(roomId, minutes, timer?.id);
+      let res;
+      try {
+        res = minutes === null
+          ? (timer ? await api.cancelTimer(roomId, timer.id) : { timer: null })
+          : await api.setTimer(roomId, minutes, timer?.id);
+      } catch (e) {
+        if (e.status !== 404 || minutes === null) throw e;
+        res = await api.setTimer(roomId, minutes); // the server no longer had it (it ended, or the demo restarted)
+      }
       setTimer(res.timer);
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e.status === 409 && e.code === 'room_full' ? 'full' : true);
     } finally {
       setBusy(false);
     }
@@ -253,7 +278,7 @@ export default function StartedView({ view, joined = false, onTurnOnAgain }) {
             </div>
           )}
 
-          {failed && <p className="field-error">{t('errors.generic')}</p>}
+          {failed && <p className="field-error">{t(failed === 'full' ? 'timer.errFull' : 'errors.generic')}</p>}
           <p className="muted small">{t(view.control === 'wing' ? 'timer.everyoneNoteWing' : 'timer.everyoneNote')}</p>
 
           {(timer || !joined) && !warning && (

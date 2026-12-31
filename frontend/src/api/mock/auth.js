@@ -19,7 +19,10 @@ export const MAX_TRIES = 5;
 export const LOCK_MS = 60_000;
 export const SESSION_MS = 8 * 60 * 60 * 1000;
 const KEY = 'hawak.session';
-const tries = new Map(); // username -> { count, lockedUntil }
+const tries = new Map(); // username (and, on the server, the address) -> { count, lockedUntil }
+// The server counts wrong passwords per address, so a stranger cannot lock the account for everyone.
+let scope = () => '';
+export const setTriesScope = (fn) => { scope = fn; };
 
 async function sha256(text) {
   if (!globalThis.crypto?.subtle) throw new ApiError(500, 'insecure_context');
@@ -54,17 +57,18 @@ export const authApi = {
   login: ({ username, password }, now = Date.now()) =>
     respond(async () => {
       const name = String(username || '').trim().toLowerCase();
-      const t = tries.get(name) || { count: 0, lockedUntil: 0 };
+      const tkey = `${scope()}|${name}`;
+      const t = tries.get(tkey) || { count: 0, lockedUntil: 0 };
       if (t.lockedUntil > now) throw Object.assign(new ApiError(429, 'locked'), { retryAfter: Math.ceil((t.lockedUntil - now) / 1000) });
       const account = ACCOUNTS[name];
       const ok = account && (await sha256(`hawak:${name}:${password || ''}`)) === account.hash;
       if (!ok) {
         t.count += 1;
         if (t.count >= MAX_TRIES) Object.assign(t, { count: 0, lockedUntil: now + LOCK_MS });
-        tries.set(name, t);
+        tries.set(tkey, t);
         throw Object.assign(new ApiError(401, t.lockedUntil > now ? 'locked' : 'bad_credentials'), { triesLeft: MAX_TRIES - t.count, retryAfter: Math.ceil(LOCK_MS / 1000) });
       }
-      tries.delete(name);
+      tries.delete(tkey);
       const session = { token: globalThis.crypto.randomUUID(), user: { username: name, role: account.role }, expiresAt: now + SESSION_MS };
       store()?.setItem(KEY, JSON.stringify(session));
       return session;

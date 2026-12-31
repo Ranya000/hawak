@@ -1,7 +1,7 @@
 // Shared in-memory state for the mock backend (student and admin sides).
 import { DEMO_NOW, ON_SINCE, QR_DECISIONS, SEED_ALERTS, SPECIAL, seedRooms } from './building.js';
 import { loadOccupancy } from './occupancy.js';
-import { loadSettings } from './settings.js';
+import { loadSettings, reset as resetSettings } from './settings.js';
 
 loadSettings();
 
@@ -34,6 +34,7 @@ export function resetState() {
   logs.clear();
   alerts.splice(0, alerts.length, ...SEED_ALERTS.map((a) => ({ ...a, resolved: false })));
   decisions.splice(0, decisions.length, ...QR_DECISIONS.map((d) => ({ ...d })));
+  resetSettings();
   ready = null; // the AI's answers are applied again on the next request
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { guardedAdminApi as adminApi } from '../api/client.js';
+import { guardedAdminApi as adminApi, SHARED } from '../api/client.js';
 import { useLang } from '../i18n/index.jsx';
 import AdminShell from './AdminShell.jsx';
 import Icon from '../components/Icon.jsx';
@@ -97,7 +97,7 @@ export default function SettingsPage() {
         <AdminShell>
           <div className="monitor-head">
             <h1 className="admin-h1">{t('admin.settings.title')}</h1>
-            <p className="muted small">{t('admin.settings.local')}</p>
+            <p className="muted small">{t(SHARED ? 'admin.settings.shared' : 'admin.settings.local')}</p>
           </div>
           <form className="settings" onSubmit={submit} noValidate>
             <p className="muted">{t('admin.settings.intro')}</p>

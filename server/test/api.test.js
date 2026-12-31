@@ -57,6 +57,14 @@ test('the dashboard needs a session; a technician cannot change settings', async
   assert.equal((await call('GET', '/admin/buildings/6', null, auth)).status, 401);
 });
 
+test('wrong passwords lock only that address, not everyone', async () => {
+  for (let i = 0; i < 5; i += 1) await call('POST', '/auth/login', { username: 'supervisor', password: 'x' }, { 'X-Forwarded-For': '203.0.113.66' });
+  const locked = await call('POST', '/auth/login', { username: 'supervisor', password: 'Hawak@2026' }, { 'X-Forwarded-For': '203.0.113.66' });
+  assert.equal(locked.status, 429);
+  const other = await call('POST', '/auth/login', { username: 'supervisor', password: 'Hawak@2026' }, { 'X-Forwarded-For': '203.0.113.77' });
+  assert.equal(other.status, 200);
+});
+
 test('CORS only for the allowed site', async () => {
   const ok = await call('GET', '/health', null, { Origin: 'https://example.test' });
   assert.equal(ok.headers.get('access-control-allow-origin'), 'https://example.test');

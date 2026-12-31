@@ -35,6 +35,7 @@ The free service sleeps after 15 minutes without requests and takes up to a minu
 
 ## Limits of this version
 - State is kept in memory: it starts again from the demo moment when the service restarts or sleeps. A database is the next step.
-- The demo clock stays at Sunday 09:35, like the browser demo.
+- The demo clock stays at Sunday 09:35, like the browser demo. Time still passes for real on the server, so nothing stays on after a demo: a timer ends after its minutes, and a room a student turned on with nobody counted and no timer turns off after it has been empty 10 minutes (`sweep` in `index.js`).
+- Wrong passwords lock sign-in for that address only (5 tries, 1 minute), so one person cannot lock the account for everyone.
 - Sign-in uses the demo accounts; in the university it would use the university's accounts.
 - The public MQTT broker is open to anyone who knows the topic; in the university a private broker with a password.

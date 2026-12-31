@@ -8,12 +8,13 @@ import Button from '../components/Button.jsx';
 import RoomHeading from '../components/RoomHeading.jsx';
 import SuggestionList from '../components/SuggestionList.jsx';
 import ErrorView from './ErrorView.jsx';
-import StartedView from './StartedView.jsx';
+import StartedView, { savedTimer } from './StartedView.jsx';
 import GoToView from './GoToView.jsx';
 import { useRoom } from './useRoom.js';
 import Icon from '../components/Icon.jsx';
 
 const POLL_MS = 800;
+const REFRESH_MS = 20_000;
 
 // Which of the agreed screens applies to this room right now.
 export function screenFor(v) {
@@ -34,8 +35,21 @@ export default function RoomPage() {
   const pollRef = useRef(null);
 
   useEffect(() => () => clearTimeout(pollRef.current), []);
+  // Other phones can change this room (shared server): refresh it quietly while the student is looking.
   useEffect(() => {
-    setSelected(data?.suggestions[0]?.id ?? null);
+    if (phase !== 'view') return undefined;
+    const id = setInterval(() => reload(true), REFRESH_MS);
+    return () => clearInterval(id);
+  }, [phase, reload]);
+  // A student who already set a timer here (and reloaded, or scanned again) goes straight back to it.
+  useEffect(() => {
+    if (phase !== 'view' || !data) return;
+    if (data.ac.state === 'on' && savedTimer(roomId)) setPhase('joined');
+    else if (data.ac.state !== 'on' && savedTimer(roomId)) localStorage.removeItem(`hawak.timer.${roomId}`);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // Keep the student's pick when the page refreshes, if that room is still suggested.
+    setSelected((cur) => (data?.suggestions.some((x) => x.id === cur) ? cur : data?.suggestions[0]?.id ?? null));
   }, [data]);
 
   const footer = (

@@ -86,6 +86,12 @@ export const mockApi = {
       if (view.lecture.current) throw new ApiError(409, 'lecture_in_progress');
       const command = { id: nextId('c'), roomId: id, action: 'on', status: 'pending' };
       commands.set(command.id, command);
+      // Already on (another student was faster, or the page was old): nothing to switch, and the
+      // reason it is on (a lecture, pre-cooling, manual control) stays as it is.
+      if (room.ac === 'on') {
+        command.status = 'confirmed';
+        return { command: { ...command } };
+      }
       if (room.ac === 'off') decisions.push({ at: NOW, room: id, choice: view.suggestions.some((x) => x.kind === 'cooled') ? 'declined' : 'noOption' });
       setTimeout(() => {
         if (FAIL_COMMANDS) {
@@ -128,6 +134,7 @@ export const mockApi = {
       const i = list.findIndex((x) => x.id === timerId);
       const timer = { id: timerId || nextId('t'), minutes, endsAt: toHHMM(toMin(NOW) + minutes), network: i < 0 ? network : list[i].network };
       if (timerId && i < 0) throw new ApiError(404, 'timer_not_found');
+      if (i < 0 && list.length >= room.capacity) throw new ApiError(409, 'room_full');
       timers.set(room.id, i < 0 ? [...list, timer] : list.map((x, k) => (k === i ? timer : x)));
       syncScans(room);
       return { timer };
@@ -146,7 +153,7 @@ export const mockApi = {
   turnOff: (id, reason = 'left', timerId) =>
     respond(() => {
       const room = findRoom(id);
-      if (!['timer', 'left'].includes(reason)) throw new ApiError(422, 'invalid_reason');
+      if (!['timer', 'left', 'empty'].includes(reason)) throw new ApiError(422, 'invalid_reason');
       const mine = roomTimers(room).some((x) => x.id === timerId);
       if (!mine && !(room.ac === 'on' && room.source === 'student')) throw new ApiError(409, 'not_started_by_student');
       timers.set(room.id, roomTimers(room).filter((x) => x.id !== timerId));

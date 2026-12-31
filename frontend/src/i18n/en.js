@@ -90,6 +90,7 @@ export default {
     customHelp: 'From {min} minutes until the building closes ({max} minutes)',
     errMin: 'The minimum is {min} minutes',
     errMax: 'The building closes in {max} minutes',
+    errFull: 'This room already has as many timers as seats',
     errNumber: 'Enter a whole number of minutes',
     cancelledNote: 'The timer is cancelled if someone else comes in',
     set: 'The AC will turn off at {time}',
@@ -385,6 +386,7 @@ export default {
       error: 'Could not save. Check the values.',
       readOnly: 'Only the maintenance supervisor can change settings. You can view them.',
       local: 'In the prototype, settings are saved in this browser.',
+      shared: 'Settings are saved on the server and apply to every device.',
     },
     room: {
       close: 'Close',
