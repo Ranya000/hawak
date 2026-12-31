@@ -17,7 +17,7 @@ The API server is in `server/` (Node): every phone and the dashboard share the s
 
 ## Online version
 Every push to `main` publishes the platform to GitHub Pages (`.github/workflows/pages.yml`): https://ranya000.github.io/hawak/
-Pages has no server, so the AI service does not run there. Its answers for the demo moment (09:35) were saved from the trained model into `frontend/public/ai/` by `python -m backend.hawak_ai.export_static`; run it again after retraining. Other times (`?now=`) use the built-in fallback numbers.
+Pages has no server, so the AI service runs on Render (`hawak-ai` in `render.yaml`) and the backend asks it live. The model's answers for the demo moment (09:35) were saved from the trained model into `frontend/public/ai/` by `python -m backend.hawak_ai.export_static`; the backend uses them while the AI service wakes up, and the site uses them when it runs without a backend; run it again after retraining. Other times (`?now=`) use the built-in fallback numbers.
 The online build also sets `VITE_DEMO=1`, which puts the demo stories (the rooms on the QR signs) on the home page.
 
 ## Maintenance sign-in

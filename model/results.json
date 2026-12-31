@@ -26,16 +26,16 @@
     "ac_time_saved_vs_always_on": 0.329
   },
   "count_model_only": {
-    "mae_people": 0.57,
-    "mae_when_occupied": 1.03,
-    "within_2_people": 0.946,
-    "empty_accuracy": 0.974,
-    "false_empty_rate": 0.0293,
-    "crowded_recall": 0.628,
-    "wrong_turn_off_events_per_room_day": 0.319,
+    "mae_people": 0.55,
+    "mae_when_occupied": 0.99,
+    "within_2_people": 0.953,
+    "empty_accuracy": 0.975,
+    "false_empty_rate": 0.031,
+    "crowded_recall": 0.571,
+    "wrong_turn_off_events_per_room_day": 0.316,
     "people_minutes_without_ac_per_room_day": 2.0,
-    "ac_on_minutes_in_empty_room_per_room_day": 21.4,
-    "ac_on_minutes_per_room_day": 478.2,
+    "ac_on_minutes_in_empty_room_per_room_day": 21.1,
+    "ac_on_minutes_per_room_day": 477.9,
     "ac_time_saved_vs_always_on": 0.431
   },
   "perfect_knowledge": {
@@ -46,17 +46,17 @@
     "ac_time_saved_vs_always_on": 0.431
   },
   "hawak": {
-    "mae_people": 0.75,
-    "mae_when_occupied": 1.01,
-    "within_2_people": 0.946,
-    "empty_accuracy": 0.799,
-    "false_empty_rate": 0.0068,
-    "crowded_recall": 0.628,
-    "wrong_turn_off_events_per_room_day": 0.097,
+    "mae_people": 0.7,
+    "mae_when_occupied": 0.97,
+    "within_2_people": 0.953,
+    "empty_accuracy": 0.821,
+    "false_empty_rate": 0.0075,
+    "crowded_recall": 0.571,
+    "wrong_turn_off_events_per_room_day": 0.106,
     "people_minutes_without_ac_per_room_day": 0.6,
-    "ac_on_minutes_in_empty_room_per_room_day": 79.9,
-    "ac_on_minutes_per_room_day": 537.2,
-    "ac_time_saved_vs_always_on": 0.36
+    "ac_on_minutes_in_empty_room_per_room_day": 74.8,
+    "ac_on_minutes_per_room_day": 532.2,
+    "ac_time_saved_vs_always_on": 0.366
   },
   "_info": {
     "rows_train": 161280,
@@ -83,7 +83,7 @@
       "minutes_to_next_lecture"
     ],
     "empty_share_test": 0.455,
-    "empty_threshold": 0.04,
+    "empty_threshold": 0.07,
     "tune_week": 6,
     "test_weeks": [
       7,
@@ -91,79 +91,79 @@
     ]
   },
   "_feature_importance": {
-    "devices": 0.561,
-    "devices_dwell5": 0.273,
-    "devices_dwell10": 0.1,
-    "devices_lag5": 0.031,
-    "enrolled": 0.018,
-    "devices_new5": 0.004,
-    "neighbour_devices": 0.002,
-    "room_baseline": 0.002,
-    "minutes_to_next_lecture": 0.002,
-    "minute": 0.001,
-    "devices_lag10": 0.001,
-    "devices_change": 0.001,
-    "dwell_lag5": 0.001,
-    "day": 0.001,
-    "minutes_into_lecture": 0.001,
-    "capacity": 0.001,
+    "devices_dwell5": 0.466,
+    "devices": 0.166,
+    "room_baseline": 0.127,
+    "devices_dwell10": 0.079,
+    "devices_new5": 0.054,
+    "minutes_to_next_lecture": 0.028,
+    "devices_lag5": 0.022,
+    "dwell_lag5": 0.02,
+    "minute": 0.016,
+    "neighbour_devices": 0.008,
+    "capacity": 0.005,
+    "devices_change": 0.004,
+    "day": 0.002,
+    "devices_lag10": 0.002,
+    "enrolled": 0.0,
+    "minutes_into_lecture": 0.0,
     "lecture_scheduled": 0.0
   },
   "_tradeoff": {
     "curve": [
       {
         "threshold": 0.02,
-        "wrong_turn_off_events_per_room_day": 0.075,
-        "people_minutes_without_ac_per_room_day": 0.4,
-        "ac_on_minutes_in_empty_room_per_room_day": 112.0,
-        "ac_on_minutes_per_room_day": 569.3,
-        "ac_time_saved_vs_always_on": 0.322
+        "wrong_turn_off_events_per_room_day": 0.05,
+        "people_minutes_without_ac_per_room_day": 0.3,
+        "ac_on_minutes_in_empty_room_per_room_day": 156.9,
+        "ac_on_minutes_per_room_day": 614.2,
+        "ac_time_saved_vs_always_on": 0.269
       },
       {
         "threshold": 0.05,
-        "wrong_turn_off_events_per_room_day": 0.106,
-        "people_minutes_without_ac_per_room_day": 0.6,
-        "ac_on_minutes_in_empty_room_per_room_day": 71.8,
-        "ac_on_minutes_per_room_day": 529.1,
-        "ac_time_saved_vs_always_on": 0.37
+        "wrong_turn_off_events_per_room_day": 0.087,
+        "people_minutes_without_ac_per_room_day": 0.5,
+        "ac_on_minutes_in_empty_room_per_room_day": 91.6,
+        "ac_on_minutes_per_room_day": 549.0,
+        "ac_time_saved_vs_always_on": 0.346
       },
       {
         "threshold": 0.1,
-        "wrong_turn_off_events_per_room_day": 0.147,
-        "people_minutes_without_ac_per_room_day": 0.9,
-        "ac_on_minutes_in_empty_room_per_room_day": 50.8,
-        "ac_on_minutes_per_room_day": 508.1,
-        "ac_time_saved_vs_always_on": 0.395
+        "wrong_turn_off_events_per_room_day": 0.134,
+        "people_minutes_without_ac_per_room_day": 0.8,
+        "ac_on_minutes_in_empty_room_per_room_day": 60.8,
+        "ac_on_minutes_per_room_day": 518.1,
+        "ac_time_saved_vs_always_on": 0.383
       },
       {
         "threshold": 0.2,
-        "wrong_turn_off_events_per_room_day": 0.206,
-        "people_minutes_without_ac_per_room_day": 1.3,
-        "ac_on_minutes_in_empty_room_per_room_day": 34.3,
-        "ac_on_minutes_per_room_day": 491.5,
-        "ac_time_saved_vs_always_on": 0.415
+        "wrong_turn_off_events_per_room_day": 0.172,
+        "people_minutes_without_ac_per_room_day": 1.0,
+        "ac_on_minutes_in_empty_room_per_room_day": 37.7,
+        "ac_on_minutes_per_room_day": 495.0,
+        "ac_time_saved_vs_always_on": 0.411
       },
       {
         "threshold": 0.3,
         "wrong_turn_off_events_per_room_day": 0.256,
-        "people_minutes_without_ac_per_room_day": 1.6,
-        "ac_on_minutes_in_empty_room_per_room_day": 26.9,
-        "ac_on_minutes_per_room_day": 484.0,
-        "ac_time_saved_vs_always_on": 0.424
+        "people_minutes_without_ac_per_room_day": 1.7,
+        "ac_on_minutes_in_empty_room_per_room_day": 27.6,
+        "ac_on_minutes_per_room_day": 484.6,
+        "ac_time_saved_vs_always_on": 0.423
       },
       {
         "threshold": 0.4,
-        "wrong_turn_off_events_per_room_day": 0.291,
-        "people_minutes_without_ac_per_room_day": 1.9,
-        "ac_on_minutes_in_empty_room_per_room_day": 23.4,
-        "ac_on_minutes_per_room_day": 480.3,
-        "ac_time_saved_vs_always_on": 0.428
+        "wrong_turn_off_events_per_room_day": 0.272,
+        "people_minutes_without_ac_per_room_day": 1.8,
+        "ac_on_minutes_in_empty_room_per_room_day": 23.0,
+        "ac_on_minutes_per_room_day": 480.0,
+        "ac_time_saved_vs_always_on": 0.429
       },
       {
         "threshold": 0.5,
-        "wrong_turn_off_events_per_room_day": 0.319,
+        "wrong_turn_off_events_per_room_day": 0.306,
         "people_minutes_without_ac_per_room_day": 2.0,
-        "ac_on_minutes_in_empty_room_per_room_day": 21.5,
+        "ac_on_minutes_in_empty_room_per_room_day": 21.4,
         "ac_on_minutes_per_room_day": 478.3,
         "ac_time_saved_vs_always_on": 0.431
       },
@@ -171,24 +171,24 @@
         "threshold": 0.6,
         "wrong_turn_off_events_per_room_day": 0.322,
         "people_minutes_without_ac_per_room_day": 2.1,
-        "ac_on_minutes_in_empty_room_per_room_day": 20.7,
-        "ac_on_minutes_per_room_day": 477.5,
-        "ac_time_saved_vs_always_on": 0.432
+        "ac_on_minutes_in_empty_room_per_room_day": 20.9,
+        "ac_on_minutes_per_room_day": 477.7,
+        "ac_time_saved_vs_always_on": 0.431
       },
       {
         "threshold": 0.7,
-        "wrong_turn_off_events_per_room_day": 0.344,
-        "people_minutes_without_ac_per_room_day": 2.3,
-        "ac_on_minutes_in_empty_room_per_room_day": 20.3,
-        "ac_on_minutes_per_room_day": 477.0,
+        "wrong_turn_off_events_per_room_day": 0.328,
+        "people_minutes_without_ac_per_room_day": 2.1,
+        "ac_on_minutes_in_empty_room_per_room_day": 20.4,
+        "ac_on_minutes_per_room_day": 477.1,
         "ac_time_saved_vs_always_on": 0.432
       }
     ],
     "count_model": {
-      "wrong_turn_off_events_per_room_day": 0.319,
+      "wrong_turn_off_events_per_room_day": 0.316,
       "people_minutes_without_ac_per_room_day": 2.0,
-      "ac_on_minutes_in_empty_room_per_room_day": 21.4,
-      "ac_on_minutes_per_room_day": 478.2,
+      "ac_on_minutes_in_empty_room_per_room_day": 21.1,
+      "ac_on_minutes_per_room_day": 477.9,
       "ac_time_saved_vs_always_on": 0.431
     },
     "ratio_rule": {

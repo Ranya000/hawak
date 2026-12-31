@@ -13,7 +13,7 @@ import { mockApi } from '../frontend/src/api/mock/server.js';
 import { adminApi } from '../frontend/src/api/mock/admin.js';
 import { pagesApi } from '../frontend/src/api/mock/admin-pages.js';
 import { authApi, currentSession, setSessionStore, setTriesScope } from '../frontend/src/api/mock/auth.js';
-import { rooms, timers, resetState, runtime, ApiError, NOW } from '../frontend/src/api/mock/state.js';
+import { rooms, timers, resetState, refreshOccupancy, runtime, ApiError, NOW } from '../frontend/src/api/mock/state.js';
 import { RULES } from '../frontend/src/api/mock/config.js';
 import { setAiLoader, staticPath, source as aiSource } from '../frontend/src/api/mock/occupancy.js';
 import { clientIp, networkOf, parseNetworks } from './network.js';
@@ -29,14 +29,11 @@ const DEMO_OVERRIDES = env.DEMO_OVERRIDES === '1'; // lets the demo page say "on
 
 runtime.latencyMs = 0;
 
-// The AI's answers: from the AI service (backend/hawak_ai, AI_URL like https://.../api) when it runs,
-// otherwise from the model's saved answers for the demo day (frontend/public/ai, see export_static.py).
-setAiLoader(async (p) => {
-  if (env.AI_URL) {
-    const res = await fetch(`${env.AI_URL}${p}`, { signal: AbortSignal.timeout(5000) });
-    if (!res.ok) throw new Error(String(res.status));
-    return res.json();
-  }
+// The AI's answers: from the AI service (backend/hawak_ai, AI_URL like https://.../api), which runs the
+// model live. While it is waking up (free servers sleep) or down, the model's saved answers for the demo
+// moment are used instead (frontend/public/ai, see export_static.py), so the site never waits on it.
+const ai = { live: false, lastError: null, at: null };
+async function savedAnswer(p) {
   const target = staticPath(p);
   if (!target) throw new Error('not_saved');
   const file = typeof target === 'string' ? target : target.file;
@@ -44,7 +41,31 @@ setAiLoader(async (p) => {
   if (typeof target === 'string') return data;
   if (!data.rooms[target.room]) throw new Error('404');
   return { roomId: target.room, series: data.rooms[target.room] };
+}
+setAiLoader(async (p) => {
+  if (env.AI_URL) {
+    try {
+      const res = await fetch(`${env.AI_URL}${p}`, { signal: AbortSignal.timeout(4000) });
+      if (!res.ok) throw new Error(String(res.status));
+      Object.assign(ai, { live: true, lastError: null, at: new Date().toISOString() });
+      return await res.json();
+    } catch (e) {
+      Object.assign(ai, { live: false, lastError: e.message });
+    }
+  }
+  return savedAnswer(p);
 });
+// Keep the AI service awake while this server is awake, and use its live answers once it is up.
+if (env.AI_URL) {
+  setInterval(async () => {
+    const wasLive = ai.live;
+    try {
+      const res = await fetch(`${env.AI_URL}/health`, { signal: AbortSignal.timeout(60_000) });
+      ai.live = res.ok;
+    } catch { ai.live = false; }
+    if (ai.live && !wasLive) refreshOccupancy().catch(() => {});
+  }, 4 * 60_000).unref();
+}
 
 // Sessions live here; the shared sign-in code reads the one belonging to the request being handled.
 const sessions = new Map(); // token -> session
@@ -100,7 +121,7 @@ const needSession = () => { if (!currentSession()) throw new ApiError(401, 'sign
 
 // Method, path pattern, handler(params, body, ctx).
 const routes = [
-  ['GET', '/health', () => ({ ok: true, now: NOW, rooms: rooms.length, ai: aiSource.value, esp32: devices.status })],
+  ['GET', '/health', () => ({ ok: true, now: NOW, rooms: rooms.length, ai: { answers: aiSource.value, live: ai.live, configured: Boolean(env.AI_URL), lastError: ai.lastError, at: ai.at }, esp32: devices.status })],
   ['GET', '/network', (_p, _b, ctx) => ({ network: ctx.network })],
   ['POST', '/demo/reset', () => { if (!DEMO_OVERRIDES) throw new ApiError(404, 'not_found'); resetState(); timerEnds.clear(); emptySince.clear(); return { ok: true }; }],
 

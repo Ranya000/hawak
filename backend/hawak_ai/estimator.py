@@ -11,7 +11,7 @@ import pandas as pd
 from model.train import add_features
 
 ROOT = Path(__file__).resolve().parents[2]
-ARTIFACT = ROOT / "model" / "artifacts" / "occupancy_rf.joblib"
+ARTIFACT = ROOT / "model" / "artifacts" / "occupancy.joblib"
 STEP = 5
 
 

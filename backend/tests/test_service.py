@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.hawak_ai.app import app  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not (ROOT / "model" / "artifacts" / "occupancy_rf.joblib").exists(),
+pytestmark = pytest.mark.skipif(not (ROOT / "model" / "artifacts" / "occupancy.joblib").exists(),
                                 reason="train the model first: python model/train.py")
 client = TestClient(app)
 

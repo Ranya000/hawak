@@ -13,5 +13,6 @@ docs/wireframes/
 docs/design-system/
 .venv/
 __pycache__/
-model/artifacts/
+model/artifacts/*
+!model/artifacts/occupancy.joblib
 data/

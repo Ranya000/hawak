@@ -28,5 +28,21 @@ services:
         value: 6-2A02
       - key: HAWAK_CAMPUS_NETWORKS    # the university's address ranges (CIDR, comma-separated); set by IT
         sync: false
-      - key: AI_URL                   # optional: the AI service (backend/hawak_ai), e.g. https://.../api
-        sync: false
+      - key: AI_URL                   # the AI service below; its saved answers are used while it wakes up
+        value: https://hawak-ai.onrender.com/api
+
+  # The AI service: runs the occupancy model live (backend/hawak_ai, model/artifacts/occupancy.joblib).
+  - type: web
+    name: hawak-ai
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r backend/requirements-service.txt
+    startCommand: uvicorn backend.hawak_ai.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.18"
+      - key: HAWAK_TRUSTED_PROXIES
+        value: "1"

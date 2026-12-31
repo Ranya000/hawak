@@ -22,12 +22,12 @@ Then run the site against it: `cd frontend && VITE_API_URL=http://localhost:8080
 | `ALLOWED_ORIGINS` | Sites allowed to call the API, comma-separated |
 | `HAWAK_CAMPUS_NETWORKS` | The university's address ranges (CIDR). Not stored in the repository |
 | `TRUSTED_PROXIES` | Proxies in front of the server (Render: 1) |
-| `AI_URL` | The AI service (`backend/hawak_ai`). Without it, the model's saved answers for the demo day are used |
+| `AI_URL` | The AI service (`backend/hawak_ai`), which runs the model live. While it wakes up or is down, the model's saved answers for the demo day are used. `GET /health` says which (`ai.live`) |
 | `MQTT_URL`, `MQTT_PREFIX`, `ESP32_ROOMS` | The ESP32 demo model |
 | `DEMO_OVERRIDES` | Demo only: `POST /demo/reset` and the `X-Demo-Network` header (`?net=campus`) |
 
 ## Deploy on Render (free)
-1. Sign in to render.com with GitHub, then New > Blueprint, pick this repository, Apply (`render.yaml`).
+1. Sign in to render.com with GitHub, then New > Blueprint, pick this repository, Apply (`render.yaml`). It creates two free services: `hawak-api` (this server) and `hawak-ai` (the model).
 2. When it is live, copy its URL (like `https://hawak-api.onrender.com`).
 3. The site uses `https://hawak-api.onrender.com` (`.github/workflows/pages.yml`). For another address, set the repository variable `HAWAK_API_URL` (Settings > Secrets and variables > Actions > Variables) and re-run the Pages workflow.
 

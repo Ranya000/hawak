@@ -10,14 +10,15 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestClassifier
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "sim.csv.gz"
 OUT = Path(__file__).resolve().parent
+ARTIFACT = OUT / "artifacts" / "occupancy.joblib"   # small enough to keep in the repository (simulated data only)
 TRAIN_WEEKS = 6
 TUNE_WEEK = 5            # threshold is chosen on this week, never on the test weeks
-MAX_WRONG_OFFS = 0.15    # balanced default: about one wrong turn-off per room every 7 school days
+MAX_WRONG_OFFS = 0.12    # balanced default: about one wrong turn-off per room every 9 school days (on the tuning week)
 
 FEATURES = [
     "devices", "devices_dwell5", "devices_dwell10", "devices_new5", "neighbour_devices",
@@ -117,20 +118,23 @@ def main() -> None:
         "devices_ratio": np.clip((te["devices"] - te["room_baseline"]) / ratio, 0, None).to_numpy(),
     }
 
-    # Model 1 counts people (for suggestions and reports).
-    model = RandomForestRegressor(n_estimators=200, min_samples_leaf=4, max_features=0.6, n_jobs=-1, random_state=0)
+    # Model 1 counts people (for suggestions and reports). Gradient boosting: small (well under 1 MB) and as
+    # accurate as a 200-tree random forest, so the service fits on a free server.
+    model = HistGradientBoostingRegressor(loss="poisson", max_iter=400, learning_rate=0.05, max_leaf_nodes=31,
+                                          min_samples_leaf=20, random_state=0)
     model.fit(tr[FEATURES], tr["people"])
     pred = np.clip(model.predict(te[FEATURES]), 0, None)
 
     # Model 2 decides "is anyone here?" and is tuned to be cautious, because turning off on people is the worst mistake.
     def occupied_model():
-        return RandomForestClassifier(n_estimators=200, min_samples_leaf=4, max_features=0.6, n_jobs=-1, random_state=0,
+        # 60 trees with larger leaves: about 3 MB, and the same savings and wrong turn-offs as 200 trees (100 MB).
+        return RandomForestClassifier(n_estimators=60, min_samples_leaf=20, max_features=0.6, n_jobs=-1, random_state=0,
                                       class_weight={0: 1, 1: 3})
     fit, tune = tr[tr["week"] < TUNE_WEEK], tr[tr["week"] == TUNE_WEEK]
     clf = occupied_model().fit(fit[FEATURES], fit["people"] > 0)
     p_tune = clf.predict_proba(tune[FEATURES])[:, 1]
     threshold = 0.5
-    for thr in np.round(np.arange(0.50, 0.0, -0.02), 2):   # lower = needs more certainty before calling a room empty
+    for thr in np.round(np.arange(0.50, 0.0, -0.01), 2):   # lower = needs more certainty before calling a room empty
         threshold = float(thr)
         if turn_off_policy(tune, p_tune < thr)["wrong_turn_off_events_per_room_day"] <= MAX_WRONG_OFFS:
             break
@@ -149,12 +153,12 @@ def main() -> None:
         "empty_share_test": round(float((y == 0).mean()), 3),
         "empty_threshold": threshold, "tune_week": TUNE_WEEK + 1, "test_weeks": [TRAIN_WEEKS + 1, TRAIN_WEEKS + 2],
     }
-    imp = sorted(zip(FEATURES, model.feature_importances_), key=lambda x: -x[1])
+    imp = sorted(zip(FEATURES, clf.feature_importances_), key=lambda x: -x[1])   # of the "anyone here?" model
     results["_feature_importance"] = {k: round(float(v), 3) for k, v in imp}
 
     (OUT / "artifacts").mkdir(exist_ok=True)
     joblib.dump({"count_model": model, "occupied_model": clf, "empty_threshold": threshold, "features": FEATURES},
-                OUT / "artifacts" / "occupancy_rf.joblib", compress=3)
+                ARTIFACT, compress=3)
     (OUT / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
     te.assign(pred=pred, p_occupied=p_occ, hawak_empty=hawak_empty, rule_ratio=rules["devices_ratio"]).to_csv(ROOT / "data" / "test_predictions.csv.gz", index=False)
     show = ["mae_people", "within_2_people", "empty_accuracy", "wrong_turn_off_events_per_room_day",

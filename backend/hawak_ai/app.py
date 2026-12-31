@@ -135,7 +135,7 @@ def model_info():
         r = results["hawak"] if name == "balanced" else curve.get(round(thr, 2), {})
         levels[name] = {"threshold": thr, "acTimeSaved": r.get("ac_time_saved_vs_always_on"),
                         "wrongTurnOffsPerRoomDay": r.get("wrong_turn_off_events_per_room_day")}
-    return {"type": "RandomForest (count) + RandomForest (occupied)", "features": est.features,
+    return {"type": "Gradient boosting (count) + RandomForest, 60 trees (occupied)", "features": est.features,
             "emptyThreshold": est.threshold, "levels": levels, "testResults": results.get("hawak"), "data": "simulated"}
 
 

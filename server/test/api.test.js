@@ -22,7 +22,7 @@ test('health, with the model answers loaded', async () => {
   const { data } = await call('GET', '/health');
   assert.equal(data.ok, true);
   assert.equal(data.rooms, 64);
-  assert.equal(data.ai, 'model');
+  assert.equal(data.ai.answers, 'model');
 });
 
 test('every phone sees the same room: turn on, then a second student joins', async () => {
