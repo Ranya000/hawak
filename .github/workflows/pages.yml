@@ -44,7 +44,7 @@ jobs:
           VITE_AI_STATIC: '1'
           VITE_DEMO_LOGIN: '1'   # show the demo accounts on the sign-in page
           VITE_DEMO: '1'         # show the demo stories on the home page
-          VITE_API_URL: ${{ vars.HAWAK_API_URL }}   # the backend on Render; empty: the demo runs in the browser
+          VITE_API_URL: ${{ vars.HAWAK_API_URL || 'https://hawak-api.onrender.com' }}   # the backend on Render
         run: |
           npx vite build
           # Room links from QR codes (/r/...) open the app too.

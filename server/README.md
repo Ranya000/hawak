@@ -29,7 +29,7 @@ Then run the site against it: `cd frontend && VITE_API_URL=http://localhost:8080
 ## Deploy on Render (free)
 1. Sign in to render.com with GitHub, then New > Blueprint, pick this repository, Apply (`render.yaml`).
 2. When it is live, copy its URL (like `https://hawak-api.onrender.com`).
-3. In this repository on GitHub: Settings > Secrets and variables > Actions > Variables > New variable `HAWAK_API_URL` = that URL. Re-run the Pages workflow. Without the variable the site keeps running the demo in the browser.
+3. The site uses `https://hawak-api.onrender.com` (`.github/workflows/pages.yml`). For another address, set the repository variable `HAWAK_API_URL` (Settings > Secrets and variables > Actions > Variables) and re-run the Pages workflow.
 
 The free service sleeps after 15 minutes without requests and takes up to a minute to wake; the site shows a note meanwhile. Open the site a couple of minutes before a presentation.
 
