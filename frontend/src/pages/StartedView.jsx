@@ -92,6 +92,20 @@ export default function StartedView({ view, joined = false }) {
   async function extend(extra) {
     await apply(timer.minutes + extra);
     setChoice('set');
+    setMore(''); setMoreOpen(false); setMoreError(null);
+  }
+
+  // More time typed in minutes, from the reminder.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [more, setMore] = useState('');
+  const [moreError, setMoreError] = useState(null);
+  const moreId = useId();
+  function submitMore(e) {
+    e.preventDefault();
+    const n = Number(more);
+    if (!more.trim() || !Number.isInteger(n) || n < 1) return setMoreError(t('timer.errNumber'));
+    if (n > headroom) return setMoreError(t('timer.errMax', { max: headroom }));
+    extend(n);
   }
 
   if (off) {
@@ -211,7 +225,29 @@ export default function StartedView({ view, joined = false }) {
                     {t(m === 30 ? 'timer.add30' : 'timer.add60')}
                   </button>
                 ))}
+                <button type="button" className={`chip${moreOpen ? ' is-on' : ''}`} aria-pressed={moreOpen} disabled={busy} onClick={() => setMoreOpen((o) => !o)}>
+                  {t('timer.addOther')}
+                </button>
               </div>
+              {moreOpen && (
+                <form className="custom-timer" onSubmit={submitMore} noValidate>
+                  <label htmlFor={moreId} className="field-label">{t('timer.addLabel')}</label>
+                  <div className="custom-row">
+                    <input
+                      id={moreId}
+                      className={`input${moreError ? ' has-error' : ''}`}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={more}
+                      onChange={(e) => setMore(e.target.value.replace(/[^\d٠-٩]/g, '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))}
+                      aria-invalid={Boolean(moreError)}
+                      aria-describedby={`${moreId}-h`}
+                    />
+                    <Button type="submit" block={false} busy={busy}>{t('timer.addConfirm')}</Button>
+                  </div>
+                  <p id={`${moreId}-h`} className={moreError ? 'field-error' : 'field-help'}>{moreError || t('timer.addHelp', { max: headroom })}</p>
+                </form>
+              )}
               <Button variant="secondary" icon="power" busy={busy} onClick={() => turnOff('left')}>{t(joined ? 'timer.offNowJoined' : 'timer.offNow')}</Button>
             </div>
           )}
