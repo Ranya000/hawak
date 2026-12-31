@@ -1,6 +1,6 @@
 # Hawak API contract
 
-The frontend's in-browser mock (`frontend/src/api/mock/server.js`) follows this contract, so the real backend can replace it without changing the UI. Set `VITE_API_URL` to switch.
+The backend (`server/`) serves this contract; the frontend's in-browser demo (`frontend/src/api/mock/`) follows it too, and the server runs those same modules. Set `VITE_API_URL` to use the server. Admin routes need `Authorization: Bearer <token>` from `POST /auth/login`. The server also has `GET /health`, `GET /network`, and, in the demo, `POST /demo/reset`.
 
 Room ids are `<building>-<room code>`, e.g. `6-2A03`. Times are `HH:MM`.
 

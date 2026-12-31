@@ -115,7 +115,7 @@ export const mockApi = {
     }),
 
   // Add a timer for this student, or change theirs (timerId).
-  setTimer: (id, minutes, timerId) =>
+  setTimer: (id, minutes, timerId, network = NETWORK) =>
     respond(() => {
       const room = findRoom(id);
       const close = toMin(BUILDINGS[room.building].close);
@@ -126,7 +126,7 @@ export const mockApi = {
       if (room.ac !== 'on') throw new ApiError(409, 'ac_off');
       const list = roomTimers(room);
       const i = list.findIndex((x) => x.id === timerId);
-      const timer = { id: timerId || nextId('t'), minutes, endsAt: toHHMM(toMin(NOW) + minutes), network: i < 0 ? NETWORK : list[i].network };
+      const timer = { id: timerId || nextId('t'), minutes, endsAt: toHHMM(toMin(NOW) + minutes), network: i < 0 ? network : list[i].network };
       if (timerId && i < 0) throw new ApiError(404, 'timer_not_found');
       timers.set(room.id, i < 0 ? [...list, timer] : list.map((x, k) => (k === i ? timer : x)));
       syncScans(room);
@@ -153,7 +153,8 @@ export const mockApi = {
       syncScans(room);
       const members = unitRooms(room, rooms);
       const scheduled = members.some((m) => currentLecture(m, NOW) || ['lecture', 'precool', 'manual'].includes(m.source));
-      const others = unitPeople(members) > 0;
+      // Anyone else counted, or any timer still running (also one from campus Wi-Fi, not added to the count).
+      const others = unitPeople(members) > 0 || members.some((m) => roomTimers(m).length > 0);
       const stays = room.ac !== 'on' ? null : scheduled ? 'schedule' : others ? 'others' : null;
       if (room.ac === 'on' && !stays) {
         for (const m of members) {

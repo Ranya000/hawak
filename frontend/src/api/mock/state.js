@@ -10,11 +10,14 @@ export const NOW = /^\d{2}:\d{2}$/.test(params.get('now') || '') ? params.get('n
 export const FAIL_COMMANDS = params.get('fail') === '1';
 export const OFFLINE = params.get('offline') === '1';
 export const CONFIRM_DELAY_MS = 1600;
+// The browser demo waits a little, as a network would; the real server (server/) sets this to 0.
+export const runtime = { latencyMs: 250 };
 // The real server tells from the request's address whether a phone is on the university network
 // (backend/hawak_ai/presence.py). The browser cannot, so the demo assumes mobile data unless ?net=campus.
 export const NETWORK = params.get('net') === 'campus' ? 'campus' : 'mobile';
 
-export const rooms = seedRooms().map((r) => ({ ...r, onSince: ON_SINCE[r.id] || null, emptyFor: 0, noData: false, override: null, past: [], ...SPECIAL[r.id] }));
+const freshRooms = () => seedRooms().map((r) => ({ ...r, onSince: ON_SINCE[r.id] || null, emptyFor: 0, noData: false, override: null, past: [], ...SPECIAL[r.id] }));
+export const rooms = freshRooms();
 export const commands = new Map();
 export const timers = new Map();
 export const alerts = SEED_ALERTS.map((a) => ({ ...a, resolved: false }));
@@ -22,6 +25,17 @@ export const alerts = SEED_ALERTS.map((a) => ({ ...a, resolved: false }));
 // their own room or wing anyway) or noOption (nothing to suggest, so their room was turned on).
 export const decisions = QR_DECISIONS.map((d) => ({ ...d }));
 export const logs = new Map(); // roomId -> extra command log entries added during the session
+
+// Back to the demo moment as it was at the start: used by the shared server's "restart the demo".
+export function resetState() {
+  rooms.splice(0, rooms.length, ...freshRooms());
+  commands.clear();
+  timers.clear();
+  logs.clear();
+  alerts.splice(0, alerts.length, ...SEED_ALERTS.map((a) => ({ ...a, resolved: false })));
+  decisions.splice(0, decisions.length, ...QR_DECISIONS.map((d) => ({ ...d })));
+  ready = null; // the AI's answers are applied again on the next request
+}
 
 let seq = 1;
 export const nextId = (prefix) => `${prefix}${seq++}`;
@@ -39,7 +53,7 @@ let ready = null; // the AI service is asked once, on the first request
 export const refreshOccupancy = () => { ready = loadOccupancy(rooms, NOW, addLog); return ready; };
 export async function respond(fn) {
   ready = ready || loadOccupancy(rooms, NOW, addLog);
-  await Promise.all([wait(250), ready]);
+  await Promise.all([wait(runtime.latencyMs), ready]);
   if (OFFLINE) throw new ApiError(0, 'network');
   return fn();
 }

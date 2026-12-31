@@ -31,7 +31,12 @@ export function staticPath(path) {
 
 export const source = { value: 'fallback' };   // 'model' once the service has answered
 
+// The server (server/) reads the AI's answers itself: from the AI service, or from the saved files.
+let loader = null;
+export const setAiLoader = (fn) => { loader = fn; };
+
 async function getJson(path) {
+  if (loader) return loader(path);
   if (STATIC) {
     const target = staticPath(path);
     if (!target) throw new Error('not_saved');

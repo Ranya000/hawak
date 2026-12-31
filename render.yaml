@@ -1,0 +1,32 @@
+# Render Blueprint: the Hawak backend (server/) as a free web service.
+# Render: New > Blueprint > pick this repository > Apply. The site on GitHub Pages then uses the
+# service's URL (set the repository variable HAWAK_API_URL, see server/README.md).
+services:
+  - type: web
+    name: hawak-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: cd server && npm ci
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ALLOWED_ORIGINS          # the site allowed to call the API
+        value: https://ranya000.github.io
+      - key: TRUSTED_PROXIES          # Render puts one proxy in front of the service
+        value: "1"
+      - key: DEMO_OVERRIDES           # demo only: "restart the demo" and ?net=campus
+        value: "1"
+      - key: MQTT_URL                 # free public broker, for the ESP32 demo model
+        value: mqtt://broker.hivemq.com:1883
+      - key: MQTT_PREFIX
+        value: hawak-demo
+      - key: ESP32_ROOMS              # rooms whose AC the ESP32 fan stands for
+        value: 6-2A02
+      - key: HAWAK_CAMPUS_NETWORKS    # the university's address ranges (CIDR, comma-separated); set by IT
+        sync: false
+      - key: AI_URL                   # optional: the AI service (backend/hawak_ai), e.g. https://.../api
+        sync: false

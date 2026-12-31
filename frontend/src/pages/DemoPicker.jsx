@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLang } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
+import { resetDemo } from '../api/client.js';
 
 // Online demo only (VITE_DEMO=1): one QR code per scenario, with its name above it.
 // Scanning one with a phone opens that room, as a door sign would; tapping opens it here.
@@ -43,7 +44,7 @@ export default function DemoPicker() {
       <ul className="demo-grid">{MAIN.map((s, i) => <Scenario key={s.key} s={s} n={i + 1} big />)}</ul>
       <h3 className="demo-sub">{t('demo.more')}</h3>
       <ul className="demo-grid">{MORE.map((s, i) => <Scenario key={s.key} s={s} n={MAIN.length + i + 1} />)}</ul>
-      <button type="button" className="link demo-reset" onClick={() => window.location.reload()}>
+      <button type="button" className="link demo-reset" onClick={() => resetDemo().finally(() => window.location.reload())}>
         <Icon name="timer" size={16} /> {t('demo.reset')}
       </button>
     </section>

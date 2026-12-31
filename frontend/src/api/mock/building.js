@@ -2,7 +2,7 @@
 // The demo building is shared with the AI service (backend/) so both describe the same rooms.
 // Demo moment: Sunday 09:35. `estimated` and `devices` here are only the fallback used when
 // the AI service is not running; when it is, the model's numbers replace them (see occupancy.js).
-import demo from '../../../../shared/demo-building.json';
+import demo from '../../../../shared/demo-building.json' with { type: 'json' };
 
 export const BUILDINGS = Object.fromEntries(Object.entries(demo.buildings).map(([k, v]) => [Number(k), v]));
 export const DEMO_NOW = demo.demoNow;

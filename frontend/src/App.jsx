@@ -8,9 +8,12 @@ import ReportsPage from './admin/ReportsPage.jsx';
 import SettingsPage from './admin/SettingsPage.jsx';
 import LoginPage from './admin/LoginPage.jsx';
 import { RequireAuth } from './admin/auth.jsx';
+import ServerWaking from './components/ServerWaking.jsx';
 
 export default function App() {
   return (
+    <>
+    <ServerWaking />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/r/:roomId" element={<RoomPage />} />
@@ -22,5 +25,6 @@ export default function App() {
       <Route path="/admin/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
       <Route path="*" element={<Home />} />
     </Routes>
+    </>
   );
 }

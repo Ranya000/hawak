@@ -27,7 +27,11 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const store = () => (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+// Where the session is kept: this tab's sessionStorage in the browser demo. The server (server/) keeps
+// sessions itself and tells this module which one belongs to the request being handled.
+let custom = null;
+export const setSessionStore = (s) => { custom = s; };
+const store = () => custom || (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
 
 export function currentSession(now = Date.now()) {
   try {

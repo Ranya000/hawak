@@ -6,10 +6,14 @@ A platform that turns classroom AC on only when it is needed: before lectures, o
 
 ## Structure
 - `frontend/`: student pages and admin dashboard (React + Vite), Arabic and English
+- `server/`: the backend: the API every phone and the dashboard share, and the ESP32 link
 - `backend/`: AI service: runs the occupancy model on Wi-Fi readings and tells the platform how many people are in each room
 - `simulator/`, `model/`: simulated Wi-Fi data and the occupancy model ([results](model/README.md))
 - `shared/demo-building.json`: the demo building, used by both the platform and the AI service
 - `docs/api.md`: API contract between the frontend and the backend
+
+## Backend
+The API server is in `server/` (Node): every phone and the dashboard share the same rooms, and it drives the ESP32 demo model over MQTT. It runs the same rules as the browser demo. It deploys to Render for free (`render.yaml`); see `server/README.md`. When the repository variable `HAWAK_API_URL` is set, the online site uses it; otherwise the demo runs in the browser.
 
 ## Online version
 Every push to `main` publishes the platform to GitHub Pages (`.github/workflows/pages.yml`): https://ranya000.github.io/hawak/

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install and test
@@ -32,6 +32,11 @@ jobs:
         run: |
           npm ci
           npx vitest run
+      - name: Test the backend
+        working-directory: server
+        run: |
+          npm ci
+          npm test
       - name: Build
         working-directory: frontend
         env:
@@ -39,6 +44,7 @@ jobs:
           VITE_AI_STATIC: '1'
           VITE_DEMO_LOGIN: '1'   # show the demo accounts on the sign-in page
           VITE_DEMO: '1'         # show the demo stories on the home page
+          VITE_API_URL: ${{ vars.HAWAK_API_URL }}   # the backend on Render; empty: the demo runs in the browser
         run: |
           npx vite build
           # Room links from QR codes (/r/...) open the app too.

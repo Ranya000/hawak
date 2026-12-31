@@ -1,0 +1,14 @@
+{
+  "name": "hawak-server",
+  "private": true,
+  "type": "module",
+  "description": "Hawak backend: the platform's API, shared by every phone and the ESP32 model",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.0"
+  }
+}

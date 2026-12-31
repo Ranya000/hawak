@@ -165,6 +165,8 @@ export default {
       wingCooled: { place: 'Building 7 · room 2A01 · by wing', title: 'Cooled with its wing', story: 'Space at no extra cost: the wing is cooled for a lecture' },
     },
   },
+  serverWaking: 'The server is waking up, one moment… (it can take a minute)',
+
   home: {
     title: 'Cooling when you need it, only then',
     intro: 'Scan the code on the classroom door, or enter the room number here.',
