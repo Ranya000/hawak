@@ -9,6 +9,7 @@ A platform that turns classroom AC on only when it is needed: before lectures, o
 - `server/`: the backend: the API every phone and the dashboard share, and the ESP32 link
 - `backend/`: AI service: runs the occupancy model on Wi-Fi readings and tells the platform how many people are in each room
 - `simulator/`, `model/`: simulated Wi-Fi data and the occupancy model ([results](model/README.md))
+- `esp32/`: the demo model: an ESP32 with a fan and a light that stand for room 2A02's AC (code and wiring)
 - `shared/demo-building.json`: the demo building, used by both the platform and the AI service
 - `docs/api.md`: API contract between the frontend and the backend
 
